@@ -75,4 +75,19 @@ if (!function_exists('isBroadcastingInstalled')) {
         return class_exists(\Illuminate\Support\Facades\Broadcast::class)
             && class_exists(\Illuminate\Broadcasting\BroadcastManager::class);
     }
+
+}
+
+
+if (!function_exists('isLivewireInstalled')) {
+    /**
+     * Whether Livewire (v4) is installed, so module Livewire components can
+     * be safely registered/loaded.
+     *
+     * @return bool
+     */
+    function isLivewireInstalled(): bool
+    {
+        return class_exists(\Livewire\Livewire::class);
+    }
 }

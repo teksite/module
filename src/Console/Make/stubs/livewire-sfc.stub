@@ -1,0 +1,16 @@
+<?php
+
+use Livewire\Component;
+
+new class extends Component {
+
+    public function render()
+    {
+        return <<<'HTML'
+            <div>
+                {{-- {{ class }} component for the "{{ module }}" module --}}
+            </div>
+        HTML;
+    }
+
+};
