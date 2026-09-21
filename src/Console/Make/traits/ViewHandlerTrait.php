@@ -117,7 +117,7 @@ trait ViewHandlerTrait
         }
 
         $this->files->ensureDirectoryExists(dirname($filepath));
-        
+
         $content = str_replace(
             ['{{ quote }}', '{{quote}}'],
             Inspiring::quotes()->random(),

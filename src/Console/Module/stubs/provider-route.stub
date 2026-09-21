@@ -16,6 +16,8 @@ class {{ class }} extends ServiceProvider
     {
         $this->mapApiRoutes();
         $this->mapWebRoutes();
+        $this->mapBroadcastChannels();
+
     }
 
     /**
@@ -53,6 +55,6 @@ class {{ class }} extends ServiceProvider
 
           $channelsFile = module_path($this->moduleName, '/routes/channels.php');
 
-          if (file_exists($channelsFile))  require $channelsFile;
+          if (file_exists($channelsFile)) require $channelsFile;
       }
 }

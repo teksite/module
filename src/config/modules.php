@@ -17,7 +17,7 @@ return [
    |--------------------------------------------------------------------------
    |
    | The file contains registration and activation of modules.
-   | CAUTION: if you don,t have enough information DO NOT CHANGE it.
+   | CAUTION: if you don't have enough information DO NOT CHANGE it.
    |
    */
     "registration_modules_file" => base_path('bootstrap') . '/modules.php',
