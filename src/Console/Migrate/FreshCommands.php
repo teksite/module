@@ -5,6 +5,7 @@ namespace Teksite\Module\Console\Migrate;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command as CommandAlias;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\BasicMigrator;
@@ -17,7 +18,7 @@ class FreshCommands extends BasicMigrator implements MigrationContract
 
     protected $name = 'module:migrate-fresh';
 
-    protected $description = 'Drop all tables and re-run all migrations for a specific module or all modules';
+    protected $description = 'Drop ALL tables of the database and re-run the migrations of a specific module or all modules';
 
     protected function needsMigrator(): bool
     {
@@ -25,15 +26,18 @@ class FreshCommands extends BasicMigrator implements MigrationContract
     }
 
     /**
+     * The production confirmation has already been asked by BasicMigrator::handle().
+     *
      * @throws Throwable
      */
-    protected function handler(array $modules,): int
+    protected function handler(array $modules): int
     {
-        if ($this->isProhibited() || !$this->confirmToProceed()) return CommandAlias::FAILURE;
 
         $this->resetStats();
 
         $database = $this->getDatabaseConnection();
+
+        $this->components->warn('db:wipe drops ALL tables of the "'.$database.'" connection, not only the tables of the selected modules.');
 
         $this->migrator->usingConnection($database, function () use ($database) {
             try {
@@ -50,11 +54,12 @@ class FreshCommands extends BasicMigrator implements MigrationContract
 
         $this->ensureMigrationTableExists($database);
 
-        $this->migrateModules($database);
+        $this->migrateModules($database, $modules);
 
-        $this->seeding($database);
+        $this->seeding($database, $modules);
 
         $this->showSummary('fresh');
+
         return $this->failureCount === 0 ? CommandAlias::SUCCESS : CommandAlias::FAILURE;
     }
 
@@ -62,7 +67,7 @@ class FreshCommands extends BasicMigrator implements MigrationContract
      * @param string $database
      * @return void
      */
-    function wipeDB(string $database,): void
+    public function wipeDB(string $database): void
     {
         $this->line("<fg=cyan;options=bold> dropping tables</>");
 
@@ -84,22 +89,23 @@ class FreshCommands extends BasicMigrator implements MigrationContract
 
     /**
      * @param string $database
-     * @return void
+     * @param array  $modules
      */
-    public function migrateModules(string $database,): void
+    public function migrateModules(string $database, array $modules = []): void
     {
         $this->newLine();
 
         try {
             $result = $this->call('module:migrate', array_filter([
-                '--module'   => $this->option('module'),
-                '--database' => $database,
-                '--force'    => true,
-                '--step'     => $this->option('step'),
-                '--pretend'  => $this->option('pretend'),
-                '--realpath' => $this->option('realpath'),
+                '--module'            => $modules,
+                '--database'          => $database,
+                '--force'             => true,
+                '--step'              => $this->option('step'),
+                '--pretend'           => $this->option('pretend'),
+                '--realpath'          => $this->option('realpath'),
+                '--continue-on-error' => $this->option('continue-on-error'),
             ]));
-            if ($result !== CommandAlias::SUCCESS) throw new \Exception('seeding failed');
+            if ($result !== CommandAlias::SUCCESS) throw new RuntimeException('migration failed');
 
             $this->successCount++;
 
@@ -110,17 +116,17 @@ class FreshCommands extends BasicMigrator implements MigrationContract
     }
 
     /**
-     * @param string $database
-     * @return void
+     * @param list<string> $modules
      */
-    public function seeding(string $database,): void
+    public function seeding(string $database, array $modules = []): void
     {
         if ($this->option('seed')) {
             try {
                 $result = $this->call('module:db-seed', array_filter([
-                    '--module'   => $this->option('module'),
-                    '--database' => $database,
-                    '--force'    => true,
+                    '--module'            => $modules,
+                    '--database'          => $database,
+                    '--force'             => true,
+                    '--continue-on-error' => $this->option('continue-on-error'),
                 ]));
                 if ($result !== CommandAlias::SUCCESS) throw new \Exception('seeding failed');
 
@@ -135,11 +141,12 @@ class FreshCommands extends BasicMigrator implements MigrationContract
     protected function getOptions(): array
     {
         return [
-            ['module', 'M', InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'Specific modules to migrate', []],
+            ['module', 'M', InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'Specific modules to migrate (comma-separated or multiple values)', []],
             ['database', null, InputOption::VALUE_OPTIONAL, 'The database connection to use'],
             ['drop-views', null, InputOption::VALUE_NONE, 'Drop all tables and views'],
             ['drop-types', null, InputOption::VALUE_NONE, 'Drop all tables and types (Postgres only)'],
             ['force', null, InputOption::VALUE_NONE, 'Force the operation to run when in production'],
+            ['continue-on-error', null, InputOption::VALUE_NONE, 'Go on with the next module when one fails'],
             ['pretend', null, InputOption::VALUE_NONE, 'Do not actually run migrations, just show SQL'],
             ['step', null, InputOption::VALUE_NONE, 'Force the migrations to be run so they can be rolled back individually'],
             ['realpath', null, InputOption::VALUE_NONE, 'Indicate any provided migration file paths are pre-resolved absolute paths'],
