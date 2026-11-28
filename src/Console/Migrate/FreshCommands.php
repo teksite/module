@@ -2,15 +2,12 @@
 
 namespace Teksite\Module\Console\Migrate;
 
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command as CommandAlias;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\BasicMigrator;
 use Teksite\Module\Contract\MigrationContract;
-use Illuminate\Contracts\Events\Dispatcher;
 use Throwable;
 
 class FreshCommands extends BasicMigrator implements MigrationContract
@@ -128,7 +125,7 @@ class FreshCommands extends BasicMigrator implements MigrationContract
                     '--force'             => true,
                     '--continue-on-error' => $this->option('continue-on-error'),
                 ]));
-                if ($result !== CommandAlias::SUCCESS) throw new \Exception('seeding failed');
+                if ($result !== CommandAlias::SUCCESS) throw new RuntimeException('seeding failed');
 
                 $this->successCount++;
             } catch (Throwable $e) {

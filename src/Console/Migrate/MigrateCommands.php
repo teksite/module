@@ -6,6 +6,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\BasicMigrator;
 use Teksite\Module\Contract\MigrationContract;
+use Throwable;
 
 class MigrateCommands extends BasicMigrator
 {
@@ -22,7 +23,7 @@ class MigrateCommands extends BasicMigrator
     }
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     protected function handler(array $modules,): int
     {
@@ -33,7 +34,6 @@ class MigrateCommands extends BasicMigrator
         $options = array_filter([
             'pretend' => $this->option('pretend'),
             'step'    => $this->option('step'),
-            'force'   => $this->option('force'),
         ]);
 
         $database = $this->getDatabaseConnection();
@@ -79,9 +79,10 @@ class MigrateCommands extends BasicMigrator
     protected function getOptions(): array
     {
         return [
-            ['module', 'M', InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'Specific modules to seed (comma-separated or multiple values)', []],
+            ['module', 'M', InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'Specific modules to migrate (comma-separated or multiple values)', []],
             ['database', null, InputOption::VALUE_OPTIONAL, 'Database connection to use for migrations'],
-            ['force', null, InputOption::VALUE_NONE, 'Force migration operation even in production'],
+            ['force', null, InputOption::VALUE_NONE, 'Force the operation to run when in production'],
+            ['continue-on-error', null, InputOption::VALUE_NONE, 'Go on with the next module when one fails'],
             ['pretend', null, InputOption::VALUE_NONE, 'Do not actually run migrations, just show SQL'],
             ['step', null, InputOption::VALUE_NONE, 'Force migrations to be run so they can be rolled back individually'],
             ['realpath', null, InputOption::VALUE_OPTIONAL, 'Absolute path to migrations directory'],
