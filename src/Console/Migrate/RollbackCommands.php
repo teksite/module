@@ -94,7 +94,7 @@ class RollbackCommands extends BasicMigrator
             ]);
         });
     }
-    
+
     protected function getOptions(): array
     {
         return [
