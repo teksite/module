@@ -5,12 +5,13 @@ namespace Teksite\Module\Console\Migrate;
 use Symfony\Component\Console\Command\Command as CommandAlias;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\BasicMigrator;
+use Throwable;
 
 class RollbackCommands extends BasicMigrator
 {
     protected $name = 'module:migrate-rollback';
 
-    protected $description = 'Rollback the last batch of database migrations for a specific module or all modules.';
+    protected $description = 'Rollback the last database migrations of a specific module or all modules.';
 
     protected function needsMigrator(): bool
     {
@@ -18,50 +19,29 @@ class RollbackCommands extends BasicMigrator
     }
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
-    protected function handler(array $modules,): int
+    protected function handler(array $modules): int
     {
         $this->resetStats();
 
         $step = max(1, (int)$this->option('step'));
 
-        $this->components->info("Rolling back the last {$step} migration batch(s)...");
+        $this->components->info("Rolling back the last {$step} migration(s) of each module...");
 
-
-        if ($this->option('module')) {
-            $this->rollbackModules($modules, $step);
-        } else {
-            $this->rollbackAllModules($step);
+        foreach (array_reverse($modules) as $module) {
+            $this->rollbackModule($module, $step);
         }
 
         $this->showSummary('rollback');
 
-        return $this->failureCount === 0
-            ? CommandAlias::SUCCESS
-            : CommandAlias::FAILURE;
+        return $this->failureCount === 0 ? CommandAlias::SUCCESS : CommandAlias::FAILURE;
     }
 
     /**
-     * Rollback migrations for specific modules.
-     *
-     * @param array<int, string> $modules
-     *
-     * @throws \Throwable
+     * @throws Throwable
      */
-    private function rollbackModules(array $modules, int $step,): void
-    {
-        foreach (array_reverse($modules) as $module) {
-            $this->rollbackModule($module, $step);
-        }
-    }
-
-    /**
-     * Rollback migrations for a single module.
-     *
-     * @throws \Throwable
-     */
-    private function rollbackModule(string $module, int $step,): void
+    private function rollbackModule(string $module, int $step): void
     {
         $migrationPath = $this->getMigrationPath($module);
 
@@ -73,9 +53,7 @@ class RollbackCommands extends BasicMigrator
             return;
         }
 
-        $ranMigrations = $this->getRanMigrationsForPath($migrationPath);
-
-        if ($ranMigrations === []) {
+        if ($this->getRanMigrationsForPath($migrationPath) === []) {
             $this->components->twoColumnDetail($module, '<fg=yellow>No executed migrations found</>');
 
             $this->addSuccessItem($module);
@@ -83,109 +61,49 @@ class RollbackCommands extends BasicMigrator
             return;
         }
 
-        $this->components->twoColumnDetail(
-            "<fg=cyan;options=bold>{$module}</>",
-            $migrationPath,
-        );
+        $this->components->twoColumnDetail("<fg=cyan;options=bold>{$module}</>", $migrationPath);
 
         try {
             $this->rollback([$migrationPath], $step);
 
             $this->addSuccessItem($module);
-
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->addFailureItem($module);
 
             $this->components->error("✗ {$module} failed: {$e->getMessage()}");
 
-            if (!$this->option('force')) throw $e;
-
+            if (!$this->shouldContinueOnError()) throw $e;
         }
     }
 
     /**
-     * Rollback migrations from all enabled modules.
-     *
-     * This uses Laravel's public Migrator::rollback() API.
-     *
-     * @throws \Throwable
-     */
-    private function rollbackAllModules(int $step,): void
-    {
-        $modules = $this->getEnabledModules();
-
-        $paths = [];
-
-        foreach ($modules as $module) {
-            $path = $this->getMigrationPath($module);
-
-            if (!$this->isValidMigrationPath($path)) continue;
-
-
-            $paths[] = $path;
-        }
-
-        if ($paths === []) {
-            $this->components->warn('No valid migration paths found.');
-            return;
-        }
-
-        try {
-            $this->rollback($paths, $step);
-
-            $this->addSuccessItem('all modules');
-
-        } catch (\Throwable $e) {
-            $this->addFailureItem('all modules');
-
-            $this->components->error(
-                "✗ Rollback failed: {$e->getMessage()}",
-            );
-
-            if (!$this->option('force')) throw $e;
-
-        }
-    }
-
-    /**
-     * Execute Laravel's public Migrator::rollback() method.
-     *
-     * This intentionally does NOT call:
-     *
-     *     Migrator::rollbackMigrations()
-     *
-     * because that is an internal implementation detail.
+     * Uses Laravel's public Migrator::rollback() API.
      *
      * @param array<int, string> $paths
      *
-     * @throws \Throwable
+     * @throws Throwable
      */
-    private function rollback(array $paths, int $step,): void
+    private function rollback(array $paths, int $step): void
     {
         $database = $this->getDatabaseConnection();
 
-        $this->usingDatabase(
-            $database,
-            function () use ($paths, $step): void {
-                $this->migrator->rollback(
-                    $paths,
-                    [
-                        'step'    => $step,
-                        'pretend' => (bool)$this->option('pretend'),
-                    ],
-                );
-            },
-        );
+        $this->usingDatabase($database, function () use ($paths, $step): void {
+            $this->migrator->rollback($paths, [
+                'step'    => $step,
+                'pretend' => (bool)$this->option('pretend'),
+            ]);
+        });
     }
-
+    
     protected function getOptions(): array
     {
         return [
-            ['module', 'M', InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'Specific modules to rollback.', [],],
-            ['step', null, InputOption::VALUE_OPTIONAL, 'Number of migration batches to rollback.', 1,],
-            ['database', null, InputOption::VALUE_OPTIONAL, 'The database connection to use.',],
-            ['force', null, InputOption::VALUE_NONE, 'Force the operation.',],
-            ['pretend', null, InputOption::VALUE_NONE, 'Display the SQL queries without executing them.',],
+            ['module', 'M', InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'Specific modules to rollback (comma-separated or multiple values)', []],
+            ['step', null, InputOption::VALUE_OPTIONAL, 'Number of migrations to rollback in each module', 1],
+            ['database', null, InputOption::VALUE_OPTIONAL, 'The database connection to use'],
+            ['force', null, InputOption::VALUE_NONE, 'Force the operation to run when in production'],
+            ['continue-on-error', null, InputOption::VALUE_NONE, 'Go on with the next module when one fails'],
+            ['pretend', null, InputOption::VALUE_NONE, 'Display the SQL queries without executing them'],
         ];
     }
 
