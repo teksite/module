@@ -2,6 +2,7 @@
 
 namespace Teksite\Module\Console\Migrate;
 
+use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Console\Command\Command as CommandAlias;
@@ -16,34 +17,39 @@ class RefreshCommands extends BasicMigrator
 
     protected $description = 'Reset and re-run all migrations for a specific module or all modules';
 
-    protected function handler(array $modules,): int
+    /**
+     * The production confirmation has already been asked by BasicMigrator::handle(),
+     * so the inner commands are run with --force.
+     */
+    protected function handler(array $modules): int
     {
-        if ($this->isProhibited() || !$this->confirmToProceed()) return CommandAlias::FAILURE;
-
         $this->resetStats();
 
         $this->components->info('Refreshing module migrations...');
 
+        $continue = $this->shouldContinueOnError();
+
         try {
             $resetResult = $this->call('module:migrate-reset', array_filter([
-                '--module'   => array_reverse($modules),
-                '--database' => $this->option('database'),
-                '--force'    => $this->option('force'),
-                '--step'     => $this->option('step'),
+                '--module'            => array_reverse($modules),
+                '--database'          => $this->option('database'),
+                '--force'             => true,
+                '--step'              => $this->option('step'),
+                '--continue-on-error' => $continue,
             ]));
 
-            if ($resetResult !== CommandAlias::SUCCESS) throw new \Exception('reset failed');
+            if ($resetResult !== CommandAlias::SUCCESS) throw new Exception('reset failed');
 
             $this->components->info('✓ Reset completed successfully.');
 
             $migrateResult = $this->call('module:migrate', array_filter([
-                '--module'   => $modules,
-                '--database' => $this->option('database'),
-                '--force'    => $this->option('force'),
-                '--step'     => $this->option('step'),
+                '--module'            => $modules,
+                '--database'          => $this->option('database'),
+                '--force'             => true,
+                '--continue-on-error' => $continue,
             ]));
 
-            if ($migrateResult !== CommandAlias::SUCCESS) throw new \Exception('Migration failed');
+            if ($migrateResult !== CommandAlias::SUCCESS) throw new Exception('migration failed');
 
             $this->successCount++;
 
@@ -52,7 +58,8 @@ class RefreshCommands extends BasicMigrator
             $this->failureCount++;
             Log::error($e);
 
-            if (!$this->option('force')) {
+            if (!$continue) {
+                $this->components->error('✗ '.$e->getMessage());
                 $this->showSummary('refresh');
                 return CommandAlias::FAILURE;
             }
@@ -60,20 +67,22 @@ class RefreshCommands extends BasicMigrator
 
         if ($this->option('seed')) {
             try {
-                $seedingResult = $this->call('module:db-seed', [
-                    '--module' => $modules,
-                    '--force'  => $this->option('force'),
-                ]);
+                $seedingResult = $this->call('module:db-seed', array_filter([
+                    '--module'            => $modules,
+                    '--database'          => $this->option('database'),
+                    '--force'             => true,
+                    '--continue-on-error' => $continue,
+                ]));
 
-                if ($seedingResult !== CommandAlias::SUCCESS) throw new \Exception('Migration failed');
+                if ($seedingResult !== CommandAlias::SUCCESS) throw new Exception('seeding failed');
                 $this->successCount++;
 
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 $this->failureCount++;
                 Log::error($e);
-                $this->components->error("✗ seeding failed: ".$e->getMessage());
+                $this->components->error('✗ seeding failed: '.$e->getMessage());
 
-                if (!$this->option('force')) {
+                if (!$continue) {
                     $this->showSummary('refresh');
                     return CommandAlias::FAILURE;
                 }
@@ -85,6 +94,7 @@ class RefreshCommands extends BasicMigrator
             $this->newLine();
             return CommandAlias::SUCCESS;
         }
+
         $this->line('<fg=red>refreshing failed to complete.</>');
         $this->newLine();
         return CommandAlias::FAILURE;
@@ -95,9 +105,9 @@ class RefreshCommands extends BasicMigrator
         return [
             ['module', 'M', InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'Specific modules to refresh (comma-separated or multiple values)', []],
             ['database', null, InputOption::VALUE_OPTIONAL, 'Database connection to use for migrations'],
-            ['force', null, InputOption::VALUE_NONE, 'Force refresh operation even in production'],
+            ['force', null, InputOption::VALUE_NONE, 'Force the operation to run when in production'],
+            ['continue-on-error', null, InputOption::VALUE_NONE, 'Go on with the next step when one fails'],
             ['seed', null, InputOption::VALUE_NONE, 'Indicates if the seed task should be re-run'],
-            ['seeder', null, InputOption::VALUE_OPTIONAL, 'The class name of the root seeder', 'DatabaseSeeder'],
             ['step', null, InputOption::VALUE_OPTIONAL, 'Number of migrations to rollback before refreshing', 0],
         ];
     }
