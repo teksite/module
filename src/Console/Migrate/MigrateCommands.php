@@ -25,7 +25,7 @@ class MigrateCommands extends BasicMigrator
     /**
      * @throws Throwable
      */
-    protected function handler(array $modules,): int
+    protected function handler(array $modules): int
     {
         $this->resetStats();
 
@@ -40,7 +40,7 @@ class MigrateCommands extends BasicMigrator
         $this->ensureMigrationTableExists($database);
 
         foreach ($modules as $module) {
-            $this->processModuleOperation($module, 'migration', $options, function ($module, $path, $opts,) {
+            $this->processModuleOperation($module, 'migration', $options, function ($module, $path, $opts) {
                 $this->executeMigration($path, $opts);
             });
         }
@@ -50,7 +50,7 @@ class MigrateCommands extends BasicMigrator
 
     }
 
-    private function executeMigration(string $migrationPath, array $options,): void
+    private function executeMigration(string $migrationPath, array $options): void
     {
         $beforeMigrations = $this->getRanMigrationsForPath($migrationPath);
 

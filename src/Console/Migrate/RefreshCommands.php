@@ -3,12 +3,10 @@
 namespace Teksite\Module\Console\Migrate;
 
 use Exception;
-use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Console\Command\Command as CommandAlias;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\BasicMigrator;
-use Teksite\Module\Console\Migrate\traits\TrackOperationStatusTrait;
 
 class RefreshCommands extends BasicMigrator
 {

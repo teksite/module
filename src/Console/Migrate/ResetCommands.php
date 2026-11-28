@@ -2,11 +2,10 @@
 
 namespace Teksite\Module\Console\Migrate;
 
-use Illuminate\Console\Command;
 use Symfony\Component\Console\Command\Command as CommandAlias;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\BasicMigrator;
-use Teksite\Module\Contract\MigrationContract;
+use Throwable;
 
 class ResetCommands extends BasicMigrator
 {
@@ -21,9 +20,9 @@ class ResetCommands extends BasicMigrator
     }
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
-    protected function handler(array $modules,): int
+    protected function handler(array $modules): int
     {
         $this->resetStats();
         $this->components->info('Rolling back module migrations...');
@@ -31,14 +30,13 @@ class ResetCommands extends BasicMigrator
         $options = array_filter([
             'pretend' => $this->option('pretend'),
             'step'    => $this->option('step'),
-            'force'   => $this->option('force'),
         ]);
 
         $database = $this->getDatabaseConnection();
         $this->ensureMigrationTableExists($database);
 
         foreach (array_reverse($modules) as $module) {
-            $this->processModuleOperation($module, 'reset', $options, function ($module, $path, $opts,) {
+            $this->processModuleOperation($module, 'reset', $options, function ($module, $path, $opts) {
                 $this->executeReset($path, $opts);
             });
         }
@@ -47,7 +45,7 @@ class ResetCommands extends BasicMigrator
         return $this->failureCount === 0 ? CommandAlias::SUCCESS : CommandAlias::FAILURE;
     }
 
-    private function executeReset(string $migrationPath, array $options,): void
+    private function executeReset(string $migrationPath, array $options): void
     {
         $beforeMigrations = $this->getRanMigrationsForPath($migrationPath);
 
@@ -83,15 +81,13 @@ class ResetCommands extends BasicMigrator
         return [
             ['module', 'M', InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'Specific modules to reset (comma-separated or multiple values)', []],
             ['database', null, InputOption::VALUE_OPTIONAL, 'Database connection to use for migrations'],
-            ['force', null, InputOption::VALUE_NONE, 'Force reset operation even in production'],
+            ['force', null, InputOption::VALUE_NONE, 'Force the operation to run when in production'],
+            ['continue-on-error', null, InputOption::VALUE_NONE, 'Go on with the next module when one fails'],
             ['pretend', null, InputOption::VALUE_NONE, 'Do not actually run migrations, just show SQL'],
             ['step', null, InputOption::VALUE_OPTIONAL, 'Number of migrations to rollback', 0],
         ];
     }
 
-    /**
-     * Prompt for missing input
-     */
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
