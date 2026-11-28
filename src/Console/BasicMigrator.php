@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use Symfony\Component\Console\Command\Command as CommandAlias;
+use Throwable;
 
 abstract class BasicMigrator extends Command implements Isolatable
 {
@@ -52,12 +53,12 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Main business logic of the command
      */
-    abstract protected function handler(array $modules,): int;
+    abstract protected function handler(array $modules): int;
 
     /**
      * Set the migrator instance
      */
-    public function setMigrator(Migrator $migrator,): self
+    public function setMigrator(Migrator $migrator): self
     {
         $this->migrator = $migrator;
         return $this;
@@ -66,11 +67,15 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * get modules name from the command or get all
      *
+     * Without --module every ENABLED module is processed. With --module any
+     * registered module is accepted, enabled or not: a disabled module still
+     * owns tables, and module:delete needs to roll them back.
      */
     protected function getModules(): array
     {
         $modules = $this->parseModuleOption();
         $this->validateModulesExist($modules);
+        $this->warnAboutDisabledModules($modules);
         $this->updateModuleOption($modules);
         return $modules;
     }
@@ -94,29 +99,27 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Get all modules (cached)
      */
-    protected function getAllModules(bool $onlyName = true, bool $onlyEnabled = true,): array
+    protected function getAllModules(bool $onlyName = true, bool $onlyEnabled = true): array
     {
         $cacheKey = $onlyName ? 'names' : 'full';
 
-        if ($onlyEnabled) {
-            return $this->cachedEnabledModulesByShape[$cacheKey] ??= getEnabledModules($onlyName);
-        }
+        if ($onlyEnabled) return $this->cachedEnabledModulesByShape[$cacheKey] ??= getEnabledModules($onlyName);
 
         return $this->cachedAllModulesByShape[$cacheKey] ??= getAllModules($onlyName);
     }
 
     /**
-     * Check if a specific module exists
+     * Check if a specific module is registered (enabled or disabled)
      */
-    protected function moduleExists(string $moduleName,): bool
+    protected function moduleExists(string $moduleName): bool
     {
-        return in_array($moduleName, $this->getAllModules(true), true);
+        return in_array($moduleName, $this->getAllModules(true, false), true);
     }
 
     /**
      * Execute a closure and measure execution time in milliseconds
      */
-    protected function measureExecutionTime(\Closure $callback,): float
+    protected function measureExecutionTime(\Closure $callback): float
     {
         $startTime = Carbon::now();
         $callback();
@@ -128,7 +131,7 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Execute callback with a specific database connection
      */
-    protected function usingDatabase(string $database, \Closure $callback,): mixed
+    protected function usingDatabase(string $database, \Closure $callback): mixed
     {
         $resolver = app('db');
 
@@ -146,10 +149,10 @@ abstract class BasicMigrator extends Command implements Isolatable
     {
         $moduleOption = $this->option('module');
 
-        if (empty($moduleOption)) return $this->getAllModules(true, false);
+        if (empty($moduleOption)) return $this->getAllModules(true, true);
 
         return Collection::make($moduleOption)
-                         ->flatMap(fn($module,) => $this->splitAndTrimModuleString($module))
+                         ->flatMap(fn($module) => $this->splitAndTrimModuleString((string)$module))
                          ->unique()
                          ->values()
                          ->all();
@@ -158,31 +161,41 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Split comma-separated module string and trim each item
      */
-    private function splitAndTrimModuleString(string $moduleString,): array
+    private function splitAndTrimModuleString(string $moduleString): array
     {
         return Collection::make(explode(',', $moduleString))
-                         ->map('trim')
+                         ->map(static fn(string $module): string => trim($module))
                          ->filter()
                          ->values()
                          ->all();
     }
 
     /**
-     * Validate that all requested modules exist
+     * Tell the user when an explicitly requested module is disabled.
+     */
+    private function warnAboutDisabledModules(array $modules): void
+    {
+        $disabled = array_intersect($modules, $this->getDisabledModules());
+
+        if ($disabled !== []) $this->components->warn(sprintf('Module(s) currently disabled: [%s]', implode(', ', $disabled)));
+    }
+
+    /**
+     * Validate that all requested modules are registered
      *
      * @throws InvalidArgumentException
      */
-    private function validateModulesExist(array $modules,): void
+    private function validateModulesExist(array $modules): void
     {
-        $invalidModules = array_diff($modules, $this->getAllModules());
+        $invalidModules = array_diff($modules, $this->getAllModules(true, false));
 
-        if (!empty($invalidModules)) throw new InvalidArgumentException(sprintf('Modules not found or disabled: [%s]', implode(', ', $invalidModules)));
+        if (!empty($invalidModules)) throw new InvalidArgumentException(sprintf('Modules not found: [%s]', implode(', ', $invalidModules)));
     }
 
     /**
      * Update the module option value in input
      */
-    private function updateModuleOption(array $modules,): void
+    private function updateModuleOption(array $modules): void
     {
         $this->input->setOption('module', $modules);
     }
@@ -190,15 +203,15 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Display a two-column detail with timing
      *
-     * @throws \Throwable
+     * @throws Throwable
      */
-    protected function showTimedDetail(string $label, \Closure $callback, ?string $errorMessage = null,): float
+    protected function showTimedDetail(string $label, \Closure $callback, ?string $errorMessage = null): float
     {
         try {
             $time = $this->measureExecutionTime($callback);
             $this->components->twoColumnDetail($label, "<fg=green>{$time} ms</>");
             return $time;
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
 
             Log::error($e);
             if ($errorMessage) $this->components->twoColumnDetail($label, "<fg=red>Failed: {$errorMessage}</>");
@@ -206,7 +219,7 @@ abstract class BasicMigrator extends Command implements Isolatable
         }
     }
 
-    protected function getMigrationPath(string $module,): string
+    protected function getMigrationPath(string $module): string
     {
         if ($module === 'Steward') return steward_path(config('modules.steward.migration_path', 'database/migrations'), false);
 
@@ -216,7 +229,7 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Validate if migration path exists and is readable
      */
-    protected function isValidMigrationPath(string $path,): bool
+    protected function isValidMigrationPath(string $path): bool
     {
         return is_dir($path) && is_readable($path);
     }
@@ -224,7 +237,7 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Format migration name for display
      */
-    protected function formatMigrationName(string $migration,): string
+    protected function formatMigrationName(string $migration): string
     {
         $name = preg_replace('/^\d{4}_\d{2}_\d{2}_\d{6}_/', '', $migration);
         $name = str_replace('_', ' ', $name);
@@ -234,7 +247,7 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Get ran migrations for a specific path
      */
-    protected function getRanMigrationsForPath(string $migrationPath,): array
+    protected function getRanMigrationsForPath(string $migrationPath): array
     {
         if (!$this->migrator) return [];
 
@@ -259,13 +272,13 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Process a single module migration/rollback operation
      *
-     * @throws \Throwable
+     * @throws Throwable
      */
     protected function processModuleOperation(
         string $module,
-        string $operationType, // 'migrate', 'reset', 'rollback', 'fresh'
+        string $operationType /** 'migrate', 'reset', 'rollback', 'fresh'*/,
         array $options,
-        callable $operationCallback,
+        callable $operationCallback
     ): bool
     {
         $migrationPath = $this->getMigrationPath($module);
@@ -293,19 +306,19 @@ abstract class BasicMigrator extends Command implements Isolatable
             $this->components->error("✗ {$module} failed: ".$e->getMessage());
             $this->addFailureItem($module);
 
-            if (!$this->option('force')) throw $e;
+            if (!$this->shouldContinueOnError()) throw $e;
 
             return false;
         }
     }
 
-    protected function addFailureItem($module,): void
+    protected function addFailureItem($module): void
     {
         $this->failureCount++;
         $this->failedItems[] = $module;
     }
 
-    protected function addSuccessItem($module,): void
+    protected function addSuccessItem($module): void
     {
         $this->successCount++;
         $this->successItems[] = $module;
@@ -314,7 +327,7 @@ abstract class BasicMigrator extends Command implements Isolatable
     /**
      * Show seeding summary
      */
-    protected function showSummary(null|string $operationType = null,): void
+    protected function showSummary(null|string $operationType = null): void
     {
         $this->newLine();
 
@@ -333,29 +346,29 @@ abstract class BasicMigrator extends Command implements Isolatable
         if (!empty($this->failedItems)) {
             $this->newLine();
             $this->components->error('Failed items:');
-            $this->components->bulletList(array_map(fn($item,) => "<fg=red>✗ {$item}</>" ,$this->failedItems));
+            $this->components->bulletList(array_map(fn($item) => "<fg=red>✗ {$item}</>", $this->failedItems));
         }
         $this->newLine();
     }
 
-    protected function ensureMigrationTableExists(?string $database,): void
+    /**
+     * Create the migrations table through Laravel's repository, so the table
+     * name and schema always match what "php artisan migrate" would create.
+     */
+    protected function ensureMigrationTableExists(?string $database): void
     {
-        $this->usingDatabase($database, function () use ($database) {
-            $schema = $this->laravel['db']->connection($database)->getSchemaBuilder();
-            if (!$schema->hasTable('migrations')) {
-                $this->line("<fg=cyan;options=bold> migrations table</>");
+        $repository = ($this->migrator ?? app('migrator'))->getRepository();
+        $repository->setSource($database);
 
-                $this->components->task('<fg=gray> └─creating migration table</>', function () use ($schema, $database) {
+        if ($repository->repositoryExists()) return;
 
-                    $schema->create('migrations', function (Blueprint $table) {
-                        $table->increments('id');
-                        $table->string('migration');
-                        $table->integer('batch');
-                    });
-                    $this->successCount++;
-                });
-            }
+        $this->line("<fg=cyan;options=bold> migrations table</>");
+
+        $this->components->task('<fg=gray> └─creating migration table</>', function () use ($repository): void {
+            $repository->createRepository();
         });
+
+        $this->successCount++;
     }
 
     /**
@@ -375,5 +388,14 @@ abstract class BasicMigrator extends Command implements Isolatable
     protected function getDatabaseConnection(): string
     {
         return $this->option('database') ?: $this->laravel['config']['database.default'];
+    }
+
+    /**
+     * "--continue-on-error" lets a run go on with the next module after a failure.
+     * It is separate from "--force", which only skips the production confirmation.
+     */
+    protected function shouldContinueOnError(): bool
+    {
+        return $this->hasOption('continue-on-error') && (bool)$this->option('continue-on-error');
     }
 }
