@@ -5,11 +5,11 @@ namespace Teksite\Module\Providers\Support;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
-use Teksite\Module\Providers\Support\Concerns\PublishesModuleConfig;
+use Teksite\Module\Providers\Support\Concerns\RegistersModuleResources;
 
 class StewardServiceProvider extends ServiceProvider
 {
-    use PublishesModuleConfig;
+    use RegistersModuleResources;
 
     /**
      * The name of the module.
@@ -40,13 +40,15 @@ class StewardServiceProvider extends ServiceProvider
     protected array $providers = [];
 
     /**
-     * Register the service providers.
+     * Register the service providers and merge the steward config.
      */
     public function register(): void
     {
         foreach ($this->providers as $provider) {
             $this->app->register($provider);
         }
+        $this->registerModuleConfigFor($this->moduleName, $this->lowerModuleName, 'steward');
+
     }
 
 
@@ -84,71 +86,41 @@ class StewardServiceProvider extends ServiceProvider
     /**
      * Define module schedules.
      */
-    protected function configureSchedules(Schedule $schedule,): void {}
+    protected function configureSchedules(Schedule $schedule): void {}
 
     /**
      * boot translations.
+     *
+     * @throws \Exception
      */
     protected function bootTranslations(): void
     {
-        $langPath = resource_path('lang/modules/'.$this->lowerModuleName);
-
-        if (is_dir($langPath)) {
-            $this->loadTranslationsFrom($langPath, $this->lowerModuleName);
-            $this->loadJsonTranslationsFrom($langPath);
-        } else {
-            $moduleLangPath = steward_path(config('modules.steward.lang_path', 'lang'));
-            $this->loadTranslationsFrom($moduleLangPath, $this->lowerModuleName);
-            $this->loadJsonTranslationsFrom($moduleLangPath);
-        }
+        $this->loadModuleTranslations($this->moduleName, $this->lowerModuleName, 'steward');
     }
 
     /**
-     * Register config.
+     * Make the steward config publishable (it has been merged in register()).
      */
     protected function bootConfig(): void
     {
-        $configPath = steward_path(config('modules.steward.config_path', 'config'));
-        $this->publishModuleConfig($configPath, $this->lowerModuleName);
+        $this->publishModuleConfigFor($this->moduleName, $this->lowerModuleName, 'steward');
     }
 
     /**
      * Register views.
+     *
+     * @throws \Exception
      */
     protected function bootViews(): void
     {
-        $viewPath = resource_path('views/modules/'.$this->lowerModuleName);
-        $sourcePath = steward_path(config('modules.steward.view', 'resources/views'));
-
-        $this->publishes([$sourcePath => $viewPath], ['views', $this->lowerModuleName.'-module-views']);
-        $this->loadViewsFrom(array_merge($this->publishableViewPaths(), [$sourcePath]), $this->lowerModuleName);
-
-        $componentNamespace = steward_namespace().'\\App\\View\\Components';
-
-        Blade::componentNamespace($componentNamespace, $this->lowerModuleName);
+        $this->loadModuleViews($this->moduleName, $this->lowerModuleName, 'steward');
     }
 
     /**
-     * Get the paths where the module views are published.
-     */
-    protected function publishableViewPaths(): array
-    {
-        $paths = [];
-
-        foreach (config('view.paths') as $path) {
-            if (is_dir($path.'/modules/'.$this->lowerModuleName)) $paths[] = $path.'/modules/'.$this->lowerModuleName;
-        }
-        return $paths;
-    }
-
-    /**
-     * boot migration file
-     *
-     * @return void
+     * @throws \Exception
      */
     protected function bootMigrations(): void
     {
-        $generatorMigrationPath = config('modules.steward.migration_path') ?? 'database/migrations';
-        $this->loadMigrationsFrom(steward_path($generatorMigrationPath));
+        $this->loadModuleMigrations($this->moduleName, 'steward');
     }
 }

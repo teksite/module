@@ -42,6 +42,9 @@ trait RegistersModuleResources
         $this->loadJsonTranslationsFrom($path);
     }
 
+    /**
+     * @throws Exception
+     */
     protected function registerModuleConfigFor(string $module, string $lower, string $scope): void
     {
         $configPath = $this->moduleConfigPath($module, $scope);

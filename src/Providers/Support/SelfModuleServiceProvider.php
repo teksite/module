@@ -2,6 +2,8 @@
 
 namespace Teksite\Module\Providers\Support;
 
+use Exception;
+
 class SelfModuleServiceProvider extends BaseModuleServiceProvider
 {
     /**
@@ -12,7 +14,7 @@ class SelfModuleServiceProvider extends BaseModuleServiceProvider
     protected string $type = "self";
 
     /**
-     * @throws \Exception
+     * @throws Exception
      */
     public function boot(): void
     {
@@ -23,6 +25,4 @@ class SelfModuleServiceProvider extends BaseModuleServiceProvider
         $this->bootViews();
         $this->bootMigrations();
     }
-
-
 }
