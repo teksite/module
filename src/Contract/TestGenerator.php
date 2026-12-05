@@ -2,7 +2,4 @@
 
 namespace Teksite\Module\Contract;
 
-interface TestGenerator
-{
-
-}
+interface TestGenerator {}

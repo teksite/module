@@ -2,6 +2,4 @@
 
 namespace Teksite\Module\Contract;
 
-interface MigrationContract
-{
-}
+interface MigrationContract {}
