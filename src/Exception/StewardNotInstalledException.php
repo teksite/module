@@ -2,4 +2,6 @@
 
 namespace Teksite\Module\Exception;
 
-class StewardNotInstalledException extends \Exception {}
+use Exception;
+
+class StewardNotInstalledException extends Exception {}
