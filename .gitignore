@@ -21,3 +21,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+phpunit.xml
+coverage
+phpstan-baseline.neon

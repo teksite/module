@@ -28,20 +28,26 @@
             "src/functions/modules.php"
         ]
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Teksite\\Module\\Tests\\": "tests/"
+        }
+    },
     "require": {
-        "php": ">=8.3",
-        "laravel/framework": "^13.0",
-        "ext-dom": "*",
+        "php": "^8.2",
         "ext-json": "*",
-        "ext-simplexml": "*",
-        "wikimedia/composer-merge-plugin": "^2.1"
+        "ext-mbstring": "*",
+        "laravel/framework": "^11.0|^12.0|^13.0"
     },
     "require-dev": {
-        "friendsofphp/php-cs-fixer": "^v3.52",
-        "spatie/phpunit-snapshot-assertions": "^5.0"
+        "larastan/larastan": "^2.9|^3.0",
+        "laravel/pint": "^1.13",
+        "orchestra/testbench": "^9.0|^10.0|^11.0",
+        "phpunit/phpunit": "^10.5|^11.0|^12.0"
     },
     "suggest": {
-        "livewire/livewire": "Required to auto-register module and steward Livewire components (^3.0)."
+        "wikimedia/composer-merge-plugin": "Only needed for the \"composer\" autoload mode (modules.autoload.mode): it merges the composer.json files of the modules so `composer dump-autoload -o` can build a classmap for them.",
+        "livewire/livewire": "Reserved for Livewire component discovery of modules and steward (^3.0)."
     },
     "extra": {
         "laravel": {
@@ -51,6 +57,7 @@
         }
     },
     "config": {
+        "sort-packages": true,
         "allow-plugins": {
             "wikimedia/composer-merge-plugin": true
         }
