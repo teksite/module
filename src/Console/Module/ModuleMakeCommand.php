@@ -8,7 +8,9 @@ use Illuminate\Support\Str;
 use Symfony\Component\Console\Formatter\OutputFormatterStyle;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\Module\traits\ModuleGeneratorCommandTrait;
+use Teksite\Module\Exception\UnsafePathException;
 use Teksite\Module\Facade\Module;
+use Teksite\Module\Support\PathGuard;
 
 class ModuleMakeCommand extends Command
 {
@@ -21,21 +23,39 @@ class ModuleMakeCommand extends Command
 
     protected string $type = 'Module';
 
-    public function handle(): void
+    public function handle(): int
     {
-        $moduleName = Str::studly($this->argument('name'));
-        $modulePath = $this->getModulePath($moduleName);
+        $name = $this->resolveModuleName((string)$this->argument('name'));
 
+        if ($name === null) return self::FAILURE;
+
+        $moduleName = $name->value;
+        $modulePath = $this->getModulePath($moduleName);
         $moduleType = $this->isSteward() ? 'steward' : 'self';
 
-        if (!$this->validating($moduleName, $modulePath)) return;
+        if (!$this->validating($moduleName, $modulePath)) return self::FAILURE;
+
+
+        try {
+            PathGuard::assertInside($modulePath, module_path());
+        } catch (UnsafePathException $exception) {
+            $this->error($exception->getMessage());
+            return self::FAILURE;
+        }
 
         $this->newLine();
         $this->line("making <fg=cyan;options=bold>$moduleName</> module:");
 
-        $this->createDirectories($modulePath, $moduleName);
-        $this->createFiles($modulePath, $moduleName, $moduleType);
-        $this->registerModule($moduleName, $moduleType);
+        try {
+            $this->createDirectories($modulePath, $moduleName);
+            $this->createFiles($modulePath, $moduleName);
+            $this->registerModule($moduleName, $moduleType);
+        } catch (\Throwable $exception) {
+            $this->components->error("Module creation failed: {$exception->getMessage()}");
+            $this->rollbackScaffold($modulePath);
+
+            return self::FAILURE;
+        }
 
         $this->newLine();
         $this->dumpingComposer();
@@ -44,25 +64,27 @@ class ModuleMakeCommand extends Command
         $this->newLine();
 
         $this->info("<success>SUCCESS</success> Module $moduleName created successfully.");
+        return self::SUCCESS;
     }
 
-    private function validating(string $moduleName, $modulePath,): bool
+    private function validating(string $moduleName, string $modulePath): bool
     {
         return $this->validateModuleState($moduleName, $modulePath, shouldAlreadyExist: false, shouldAlreadyBeRegistered: false);
     }
 
-    private function createDirectories(string $path, string $moduleName,): void
+
+    private function createDirectories(string $path, string $moduleName): void
     {
         $this->createScaffoldDirectories($path, $moduleName);
     }
 
-    private function createFiles(string $path, string $moduleName, string $moduleType,): void
+
+    private function createFiles(string $path, string $moduleName): void
     {
         $namespace = Module::moduleNamespace($moduleName);
 
         $modulePath = Module::modulePath($moduleName, absolute: false);
 
-        /* Register Composer file  */
         $this->line(" └─ making files");
 
         $this->generateFile(
@@ -70,8 +92,8 @@ class ModuleMakeCommand extends Command
             [
                 '{{ moduleLowerName }}' => strtolower($moduleName),
                 '{{ moduleName }}'      => $moduleName,
-                '{{ modulePath }}'      => str_replace("\\", '/', $modulePath),
-                '{{ namespace }}'       => str_replace("\\", '\\\\', $namespace),
+                '{{ modulePath }}'      => str_replace('\\', '/', $modulePath),
+                '{{ namespace }}'       => str_replace('\\', '\\\\', $namespace),
             ],
             "{$path}/composer.json",
         );
@@ -85,30 +107,28 @@ class ModuleMakeCommand extends Command
                 '{{ class }}'           => "{$moduleName}ServiceProvider",
                 '{{ module }}'          => $moduleName,
                 '{{ moduleLowerName }}' => strtolower($moduleName),
-
             ],
             "{$path}/app/Providers/{$moduleName}ServiceProvider.php",
         );
 
-        /* Register Event ServiceProvider file  */
         $this->generateFile(
             'stubs/provider-event.stub',
             [
                 '{{ namespace }}'       => "{$namespace}\\App\\Providers",
-                '{{ class }}'           => "EventServiceProvider",
+                '{{ class }}'           => 'EventServiceProvider',
                 '{{ moduleLowerName }}' => strtolower($moduleName),
                 '{{ module }}'          => $moduleName,
             ],
             "{$path}/app/Providers/EventServiceProvider.php",
         );
 
-        /* Register Route ServiceProvider file  */
+
         if (!$this->isSteward()) {
             $this->generateFile(
                 'stubs/provider-route.stub',
                 [
                     '{{ namespace }}'       => "{$namespace}\\App\\Providers",
-                    '{{ class }}'           => "RouteServiceProvider",
+                    '{{ class }}'           => 'RouteServiceProvider',
                     '{{ moduleLowerName }}' => strtolower($moduleName),
                     '{{ module }}'          => $moduleName,
                 ],
@@ -116,7 +136,6 @@ class ModuleMakeCommand extends Command
             );
         }
 
-        /* Register Abstract controller file  */
         $this->generateFile(
             'stubs/controller-abstract.stub',
             [
@@ -125,7 +144,6 @@ class ModuleMakeCommand extends Command
             "{$path}/app/Http/Controllers/Controller.php",
         );
 
-        /* Register config file  */
         $this->generateFile(
             'stubs/config.stub',
             [
@@ -134,35 +152,34 @@ class ModuleMakeCommand extends Command
             "{$path}/config/config.php",
         );
 
-        /* Register JS file  */
         $this->generateFile(
             'stubs/js.stub',
             [],
-            "{$path}/resources/js/app.js",
-        );
+            "{$path}/resources/js/app.js");
 
-        /* Register CSS file  */
+
         $this->generateFile(
             'stubs/css.stub',
             [],
-            "{$path}/resources/css/app.css",
-        );
+            "{$path}/resources/css/app.css");
 
-        /* Register master blade file  */
+
         $this->generateFile(
             'stubs/view.stub',
-            ['{{ quote }}' => Inspiring::quote()],
+            [
+                '{{ quote }}' => Inspiring::quote(),
+            ],
             "{$path}/resources/views/master.blade.php",
         );
 
-        /* Register web route file  */
         $this->generateFile(
             'stubs/route-web.stub',
-            ['{{ module }}' => strtolower($moduleName)],
+            [
+                '{{ module }}' => strtolower($moduleName),
+            ],
             "{$path}/routes/web.php",
         );
 
-        /* Register Seeder file */
         $this->generateFile(
             'stubs/seeder.stub',
             [
@@ -170,24 +187,24 @@ class ModuleMakeCommand extends Command
                 '{{ namespace }}' => "{$namespace}\\Database\\Seeders",
                 '{{ class }}'     => "{$moduleName}DatabaseSeeder",
             ],
-
-            "{$path}/database/Seeders/{$moduleName}DatabaseSeeder.php",
+            "{$path}/database/seeders/{$moduleName}DatabaseSeeder.php",
         );
 
-        /* Register Seeder file  */
         $this->generateFile(
             'stubs/info.stub',
             [
                 '{{ name }}'      => $moduleName,
                 '{{ alias }}'     => strtolower($moduleName),
-                '{{ providers }}' => str_replace('\\', '\\\\', "$namespace\App\Providers\\".$moduleName."ServiceProvider"),
+                '{{ providers }}' => str_replace('\\', '\\\\', "$namespace\\App\\Providers\\".$moduleName.'ServiceProvider'),
             ],
-
             "{$path}/info.json",
         );
     }
 
-    private function generateFile(string $stub, array $replacements, string $destination,): void
+    /**
+     * @param array<string, string> $replacements
+     */
+    private function generateFile(string $stub, array $replacements, string $destination): void
     {
         $this->generateScaffoldFile($stub, $replacements, $destination);
     }
