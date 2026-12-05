@@ -15,9 +15,12 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
 
     protected ?array $cachedAvailableModule = null;
 
+    /**
+     * @throws Exception
+     */
     public function register(): void {
 
-        if (!isStewardInstalled()) return;
+        if (!is_steward_installed()) return;
 
         foreach ($this->getAvailableModules() as $module => $name) {
             $this->registerModuleConfigFor($module, $name, 'module');
@@ -29,7 +32,7 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (!isStewardInstalled()) return;
+        if (!is_steward_installed()) return;
 
         $this->bootTranslations();
         $this->bootConfig();

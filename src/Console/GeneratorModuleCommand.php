@@ -386,7 +386,7 @@ abstract class GeneratorModuleCommand extends Command
      */
     protected function module_path(string $module, null|string $path = null, bool $absolute = false,): string
     {
-        if ($module === 'Steward' && isStewardInstalled()) {
+        if ($module === 'Steward' && is_steward_installed()) {
             return steward_path($path, $absolute);
         }
 

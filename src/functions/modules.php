@@ -271,6 +271,18 @@ if (!function_exists('is_steward_installed')) {
         return module_registry()->isStewardInstalled();
     }
 }
+if (!function_exists('isStewardInstalled')) {
+
+    /**
+     * is steward installed and enabled or not (use is_steward_installed)
+     *
+     * @deprecated
+     */
+    function isStewardInstalled(): bool
+    {
+        return is_steward_installed();
+    }
+}
 
 if (!function_exists('steward_data')) {
     /**
@@ -278,7 +290,7 @@ if (!function_exists('steward_data')) {
      */
     function steward_data(): array
     {
-        if (!isStewardInstalled()) return ['Steward' => ['provider' => null, 'active' => false, 'type' => null]];
+        if (!is_steward_installed()) return ['Steward' => ['provider' => null, 'active' => false, 'type' => null]];
         return [
             'Steward' => [
                 'provider' => config('modules.steward.steward_provider', 'Lareon\\Steward\\App\\Providers\\StewardServiceProvider'),

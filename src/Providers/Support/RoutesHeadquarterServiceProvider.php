@@ -22,7 +22,7 @@ class RoutesHeadquarterServiceProvider extends ServiceProvider
      */
     public function map(): void
     {
-        if (!isStewardInstalled()) return;
+        if (!is_steward_installed()) return;
 
         $hq = (array) config('modules-hq', []);
 
