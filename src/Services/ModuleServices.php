@@ -2,32 +2,28 @@
 
 namespace Teksite\Module\Services;
 
+use Exception;
+use Teksite\Module\Exception\InvalidManifestException;
+use Teksite\Module\Exception\ModuleDependencyException;
+use Teksite\Module\Exception\ModuleNotFoundException;
+use Teksite\Module\Registry\ModuleInfoReader;
+use Teksite\Module\Registry\ModuleRegistry;
 
-use Illuminate\Support\Facades\File;
-
-class ModuleServices
+readonly class ModuleServices
 {
-    private string $bootstrapFilePath;
 
-    public function __construct()
-    {
-        $this->bootstrapFilePath = module_bootstrap_path();
-    }
+    public function __construct(private ModuleRegistry $registry, private ModuleInfoReader $infoReader) {}
 
     /**
-     * @param string|null $moduleName
-     * @param string|null $path
-     * @param bool        $absolute
-     * @return string
-     * @throws \Exception
+     * @throws Exception
      */
     public function modulePath(?string $moduleName = null, ?string $path = null, bool $absolute = true): string
     {
-        return modulePath($moduleName, $path, $absolute);
+        return (string)modulePath((string)$moduleName, $path, $absolute);
     }
 
     /**
-     * @throws \Exception
+     * @throws Exception
      */
     public function stewardPath(?string $path = null, bool $absolute = true): string
     {
@@ -35,18 +31,13 @@ class ModuleServices
     }
 
     /**
-     * @param string|null $moduleName
-     * @return string
-     * @throws \Exception
+     * @throws Exception
      */
-    public function moduleNamespace(string $moduleName = null): string
+    public function moduleNamespace(?string $moduleName = null): string
     {
         return module_namespace($moduleName);
     }
 
-    /**
-     * @return string
-     */
     public function stewardNamespace(): string
     {
         return steward_namespace();
@@ -59,33 +50,26 @@ class ModuleServices
      */
     public function all(bool $steward = false): array
     {
-        $modules = array_keys(get_modules());
+        $modules = array_keys($this->registry->all());
 
         return ($steward && $this->isStewardInstalled()) ? array_merge($modules, ['Steward']) : $modules;
     }
 
     /**
-     * @return array|string[]
+     * @return array<string, array{provider: string, active: bool, type: string}>
      */
     public function availableModules(): array
     {
-        return get_modules();
+        return $this->registry->raw();
     }
 
-
-    /**
-     * @param $moduleName
-     * @return bool
-     */
-    public function isRegistered($moduleName): bool
+    public function isRegistered(string $moduleName): bool
     {
-        return in_array($moduleName, array_keys(get_modules()));
-
+        return $this->registry->has($moduleName);
     }
 
     /**
-     * @param bool $onlyName
-     * @return array
+     * @return array<string, array{provider: string, active: bool, type: string}>|list<string>
      */
     public function enables(bool $onlyName = false): array
     {
@@ -93,8 +77,7 @@ class ModuleServices
     }
 
     /**
-     * @param bool $onlyName
-     * @return array
+     * @return array<string, array{provider: string, active: bool, type: string}>|list<string>
      */
     public function disables(bool $onlyName = false): array
     {
@@ -102,118 +85,71 @@ class ModuleServices
     }
 
     /**
-     * @param string $moduleName
-     * @return bool|null
+     * @return bool|null null when the module is not registered
      */
     public function isEnabled(string $moduleName): null|bool
     {
-        if (!$this->isRegistered($moduleName)) return null;
-        return in_array($moduleName, array_keys($this->enables()));
+        return $this->registry->isEnabled($moduleName);
     }
 
     /**
-     * @param string $moduleName
-     * @return bool|null
+     * @return bool|null null when the module is not registered
      */
     public function isDisable(string $moduleName): null|bool
     {
-        if (!$this->isRegistered($moduleName)) return null;
-        return in_array($moduleName, array_keys($this->disables()));
+        $enabled = $this->registry->isEnabled($moduleName);
+        return $enabled === null ? null : !$enabled;
     }
 
-    /**
-     * @param string $moduleName
-     * @return bool
-     */
     public function exists(string $moduleName): bool
     {
-        return in_array($moduleName, $this->all());
+        return $this->registry->has($moduleName);
     }
 
 
-    /**
-     * @param string $moduleName
-     * @return string|null
-     */
     public function getType(string $moduleName): ?string
     {
-        return get_module_type($moduleName);
+        return $this->registry->find($moduleName)?->type->value;
     }
 
 
     /**
-     * @param string       $moduleName
-     * @param string|array $key
-     * @return mixed
-     * @throws \Exception
+     * @param string|array<int, string> $key
+     *
+     * @throws InvalidManifestException
      */
     public function info(string $moduleName, string|array $key = ['*']): mixed
     {
         $key = is_array($key) ? $key : [$key];
 
-        $path = $this->modulePath($moduleName, 'info.json');
+        $info = $this->infoReader->info($moduleName);
 
-        if (file_exists($path)) {
-            $info = json_decode(file_get_contents($path), true);
+        if ($info !== []) {
             $info['isEnabled'] = $this->isEnabled($moduleName);
             $info['type'] = $this->getType($moduleName);
-        } else {
-            $info = [];
         }
-        if (in_array('*', $key)) return $info;
-
-        return collect($info)->filter(function ($item, $index) use ($key) {
-            return in_array($index, $key);
-        })->toArray();
+        if (in_array('*', $key, true)) return $info;
+        return array_intersect_key($info, array_flip($key));
     }
 
     /**
-     * @param $moduleName
-     * @return int
-     * @throws \Exception
+     * @throws ModuleNotFoundException
+     * @throws ModuleDependencyException|Exception when a required module is missing or disabled
      */
     public function enable($moduleName): int
     {
-        if (!$this->isRegistered($moduleName)) throw new \Exception('the module is not registered or installed');
-
-        if ($this->isEnabled($moduleName)) return 1;
-
-        $registeredModules = get_modules();
-
-        $registeredModules[$moduleName]['active'] = true;
-
-        File::put(
-            $this->bootstrapFilePath,
-            '<?php return ' . humanReadableVarExport($registeredModules, true) . ';'
-        );
-
-        reset_modules_cache();
-
+        $this->registry->setActive($moduleName, true);
         return 1;
     }
 
+
     /**
-     * @param $moduleName
-     * @return int
-     * @throws \Exception
+     * @throws ModuleNotFoundException
+     * @throws ModuleDependencyException when an enabled module requires it
      */
     public function disable($moduleName): int
     {
-        if (!$this->isRegistered($moduleName)) throw new \Exception('the module is not registered or installed');
-
-        if ($this->isDisable($moduleName)) return 0;
-
-        $registeredModules = get_modules();
-
-        $registeredModules[$moduleName]['active'] = false;
-
-        File::put(
-            $this->bootstrapFilePath,
-            '<?php return ' . humanReadableVarExport($registeredModules, true) . ';'
-        );
-
-        reset_modules_cache();
-
+        $this->registry->setActive($moduleName, false);
         return 0;
     }
 
@@ -222,7 +158,7 @@ class ModuleServices
      */
     public function isStewardInstalled(): bool
     {
-        return isStewardInstalled();
+        return $this->registry->isStewardInstalled();
     }
 
 }
