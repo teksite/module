@@ -2,43 +2,85 @@
 
 return [
     /*
-   |--------------------------------------------------------------------------
-   | Path
-   |--------------------------------------------------------------------------
-   |
-   | Main path where modules folder placed there.
-   |
-   */
+    |--------------------------------------------------------------------------
+    | Path
+    |--------------------------------------------------------------------------
+    |
+    | Main path where modules folder placed there.
+    |
+    */
     "main_path"                 => 'lareon',
 
     /*
-   |--------------------------------------------------------------------------
-   | registration
-   |--------------------------------------------------------------------------
-   |
-   | The file contains registration and activation of modules.
-   | CAUTION: if you don't have enough information DO NOT CHANGE it.
-   |
-   */
-    "registration_modules_file" => base_path('bootstrap') . '/modules.php',
+    |--------------------------------------------------------------------------
+    | registration
+    |--------------------------------------------------------------------------
+    |
+    | The file contains registration and activation of modules.
+    | CAUTION: if you don't have enough information DO NOT CHANGE it.
+    |
+    */
+    'registration_modules_file' => base_path('bootstrap').'/modules.php',
 
-    "boot_all_modules" => 1, //1 register enabled modules , 0 register enabled and disabled modules
+    /*
+    |--------------------------------------------------------------------------
+    | Compiled manifest
+    |--------------------------------------------------------------------------
+    |
+    | "php artisan module:cache" (run by "php artisan optimize") validates the
+    | modules, sorts them by their dependencies and writes this file, so a
+    | request reads one file instead of inspecting every module.
+    | Every change made through the package invalidates it automatically; after
+    | editing the registration file by hand run "php artisan module:clear".
+    |
+    */
+    'cache_file'                => base_path('bootstrap/cache/modules.php'),
 
 
     /*
-   |--------------------------------------------------------------------------
-   | Livewire
-   |--------------------------------------------------------------------------
-   |
-   | If livewire/livewire is installed in the host application, module and
-   | steward components placed in "directory" below are auto-registered
-   | as <module-alias>::<component-name> (e.g. blog::post-card).
-   | Set "enable" to false to opt out even if livewire/livewire is installed.
-   |
-   */
-    "livewire" => [
-        "enable"    => true,
-        "directory" => "app/Livewire",
+    |--------------------------------------------------------------------------
+    | Disabled modules
+    |--------------------------------------------------------------------------
+    |
+    | true : the service providers of disabled modules are registered too.
+    | false: only enabled modules are registered (recommended).
+    | This replaces the old "boot_all_modules" key (1 meant "only enabled"),
+    | which is still honoured when this key is absent.
+    |
+    */
+    'boot_disabled_modules'     => false,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Autoload
+    |--------------------------------------------------------------------------
+    |
+    | How the classes of modules are found:
+    |  "composer": only through Composer (merge plugin + composer dump-autoload).
+    |              Fastest in production when combined with `composer dump-autoload -o`.
+    |  "auto"    : Composer first, and a built-in PSR-4 loader for classes Composer
+    |              does not know yet (a new module works without dump-autoload).
+    |  "runtime" : the built-in PSR-4 loader first.
+    |
+    */
+    'autoload'                  => [
+        'mode' => 'auto',
+    ],
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Livewire
+    |--------------------------------------------------------------------------
+    |
+    | Reserved for Livewire component discovery of modules and steward.
+    | NOTE: the registration of these components is not implemented by the
+    | service providers yet, the keys are kept so a later release can use them.
+    |
+    */
+    'livewire'                  => [
+        'enable'    => true,
+        'directory' => 'app/Livewire',
     ],
 
     /*
@@ -47,8 +89,8 @@ return [
     |--------------------------------------------------------------------------
     |
     */
-    'module'           => [
-        "directory"      => "modules",
+    'module'                    => [
+        'directory'      => 'modules',
         'namespace'      => 'Lareon\Modules',
         'lang_path'      => 'lang',
         'views'          => 'resources/views',
@@ -57,9 +99,9 @@ return [
     ],
 
     'steward' => [
-        "enable"           => true,
-        "Name"             => "Steward",
-        "directory"        => "steward",
+        'enable'           => true,
+        'Name'             => 'Steward',
+        'directory'        => 'steward',
         'namespace'        => 'Lareon\Steward',
         'lang_path'        => 'lang',
         'views'            => 'resources/views',
@@ -67,7 +109,6 @@ return [
         'migration_path'   => 'database/migrations',
         'module_manager'   => '\\Lareon\\Steward\\App\\Providers\\ModulesHeadquarterServiceProvider',
         'steward_provider' => '\\Lareon\\Steward\\App\\Providers\\StewardServiceProvider',
-
     ],
 
 ];
