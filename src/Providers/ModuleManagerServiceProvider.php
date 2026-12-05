@@ -4,46 +4,56 @@ namespace Teksite\Module\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Teksite\Module\Facade\Module;
+use Teksite\Module\Registry\ModuleRegistry;
 
 class ModuleManagerServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->registerSteward();
-        $this->registerModules();
+        $registry = $this->app->make(ModuleRegistry::class);
+
+        $this->registerSteward($registry);
+        $this->registerModules($registry);
     }
 
     public function boot(): void {}
 
     /**
+     * @param ModuleRegistry $registry
      * @return void
      */
-    public function registerSteward(): void
+    public function registerSteward(ModuleRegistry $registry): void
     {
-        if (!isStewardInstalled()) return;
+        if (!$registry->isStewardInstalled()) return;
 
-        $providerClass = config('modules.steward.steward_provider', '\\Lareon\\Steward\\App\\Providers\\StewardServiceProvider');
-        $this->app->register($providerClass);
+        $this->registerProvider(
+            (string)config('modules.steward.steward_provider', '\\Lareon\\Steward\\App\\Providers\\StewardServiceProvider'),
+            'Steward',
+        );
     }
 
     /**
-     * @return void
+     * Register the provider of every module in load order (dependencies first).
      */
-    public function registerModules(): void
+    public function registerModules(ModuleRegistry $registry): void
     {
-        $bootOnlyActiveModules = config('modules.boot_all_modules', 1);
+        $includeDisabled = (bool) config('modules.boot_disabled_modules', config('modules.boot_all_modules', 1) === 0);
 
-        foreach (Module::availableModules() as $moduleName => $info) {
+        $modules = $includeDisabled ? $registry->all() : $registry->enabled();
 
-            $provider = $info['provider'] ?? null;
-
-            if (!$provider || !class_exists($provider)) continue;
-
-            $isActive = $info['active'] ?? false;
-
-            if ($bootOnlyActiveModules && !$isActive) continue;
-
-            $this->app->register($provider);
+        foreach ($modules as $definition) {
+            $this->registerProvider($definition->provider, $definition->name);
         }
+    }
+
+
+    private function registerProvider(string $provider, string $module): void
+    {
+        if ($provider === '' || !class_exists($provider) || !is_subclass_of($provider, ServiceProvider::class)) {
+            logger()->warning("Module [{$module}] was skipped: its provider [{$provider}] is missing or is not a service provider.");
+            return;
+        }
+
+        $this->app->register($provider);
     }
 }
