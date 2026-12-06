@@ -2,6 +2,7 @@
 
 namespace Teksite\Module\Console\Make;
 
+use Exception;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
 use Teksite\Module\Console\Make\traits\CreatesModuleMatchingTest;
@@ -22,7 +23,7 @@ class LogicMakeCommand extends GeneratorModuleCommand
      *
      * @var string
      */
-    protected $description = 'Create a new logic/repository-pattern class in modules or steward';
+    protected $description = 'Create a new logic layer class in modules or steward';
 
     /**
      * The type of class being generated.
@@ -35,21 +36,17 @@ class LogicMakeCommand extends GeneratorModuleCommand
      * Get the stub file for the generator.
      *
      * @return string
-     * @throws \Exception
+     * @throws Exception
      */
     protected function getStub(): string
     {
-        if ($this->hasOption('crud')) return $this->resolveStubPath('stubs/logic.crud.stub');
+        if ($this->option('crud')) return $this->resolveStubPath('stubs/logic.crud.stub');
         return $this->resolveStubPath('stubs/logic.stub');
     }
 
     protected function path(): string
     {
-        return match (true) {
-            is_dir(module_path($this->getModuleInput(), 'Repository')) => 'app/Repository',
-            is_dir(module_path($this->getModuleInput(), 'Logic'))      => 'app/Logics',
-            default                                                    => 'app/Logics',
-        };
+        return  'app/Logics';
     }
 
     /**
@@ -70,7 +67,7 @@ class LogicMakeCommand extends GeneratorModuleCommand
     protected function getOptions(): array
     {
         return [
-            ['force', 'f', InputOption::VALUE_NONE, 'Create the class even if the job already exists'],
+            ['force', 'f', InputOption::VALUE_NONE, 'Create the class even if the logic class already exists'],
             ['crud', null, InputOption::VALUE_NONE, 'contain crud methods'],
         ];
     }

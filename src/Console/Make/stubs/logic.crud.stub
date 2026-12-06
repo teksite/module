@@ -2,7 +2,6 @@
 
 namespace {{ namespace }};
 
-use Illuminate\Support\Arr;
 use Illuminate\Database\Eloquent\Model;
 
 
@@ -34,4 +33,3 @@ class {{ class }}
    }
 
 }
-
