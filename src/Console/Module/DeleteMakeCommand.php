@@ -10,7 +10,13 @@ use Illuminate\Support\Str;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\Module\traits\ModuleGeneratorCommandTrait;
+use Teksite\Module\Exception\InvalidModuleNameException;
+use Teksite\Module\Exception\ModuleDependencyException;
+use Teksite\Module\Exception\ModuleNotFoundException;
+use Teksite\Module\Exception\UnsafePathException;
 use Teksite\Module\Facade\Module;
+use Teksite\Module\Support\ModuleName;
+use Teksite\Module\Support\PathGuard;
 
 class DeleteMakeCommand extends Command
 {
@@ -27,150 +33,172 @@ class DeleteMakeCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): void
+    public function handle(): int
     {
-        $modulesName = $this->argument('name');
+        $modules = $this->resolveModuleNames((array)$this->argument('name'));
 
-        $bootstrapFile = module_bootstrap_path();
+        if ($modules === null) return self::FAILURE;
 
-        if (!$this->validating($modulesName, $bootstrapFile)) return;
-
-        $this->deleteModules($modulesName, $bootstrapFile);
-
-    }
-
-    /**
-     * Ask for confirmation before deleting.
-     */
-    private function validating(array $modulesName, $bootstrapFile,): bool
-    {
-        if (!File::exists($bootstrapFile)) {
-            $this->error("The file bootstrap/modules.php does not exist!");
-            return false;
+        if ($modules === []) {
+            $this->error('Please provide at least one module name.');
+            return self::FAILURE;
         }
 
-        foreach ($modulesName as $module) {
-            if (!$this->isAllowedName($module)) {
-                $this->error("$module is not allowed");
-                return false;
-            }
+        if (!File::exists(module_bootstrap_path())) {
+            $this->error('The file bootstrap/modules.php does not exist!');
+            return self::FAILURE;
         }
 
-        return true;
-    }
+        $status = self::SUCCESS;
+        $deleted = 0;
 
-    private function deleteConfirmation($moduleName,): bool
-    {
-        if ($this->option('all')) return true;
-        return $this->confirm("Are you sure you want to delete the module ($moduleName)? [y|n]?", "n");
-    }
-
-    private function rollBackConfirmation($moduleName,): bool
-    {
-        if ($this->confirmRollback == 'ya' || $this->option('rollback')) return true;
-        if ($this->confirmRollback == 'na') return false;
-
-
-        $options = ['y', 'n', 'ya', 'na'];
-        $answer = $this->ask("Do you want to rollback the module ($moduleName) migrations? [y|n|ya|na] (yes|y, no|n, yes for all|ya, no for all|na)?");
-
-        while (!in_array($answer, $options)) {
-            $answer = $this->ask("Invalid option. Please choose from [y|n|ya|na] (yes|y,no|n ,yes for all|ya , no for all|na) :");
-        }
-
-        if ($answer === 'ya') $this->confirmRollback = 'ya';
-
-        if ($answer === 'na') $this->confirmRollback = 'na';
-
-        return in_array($answer, ['y', 'ya']);
-    }
-
-    /**
-     * Handle the deletion process for the given modules.
-     */
-    private function deleteModules(array $modulesName, string $bootstrapFile,): void
-    {
-        $modulesName = array_map(fn($module,) => Str::studly(trim($module)), $modulesName);
-
-        foreach ($modulesName as $module) {
-
+        foreach ($modules as $module) {
             if (!$this->deleteConfirmation($module)) continue;
-
-            if ($this->rollBackConfirmation($module)) {
-                try {
-                    $this->call('module:migrate-reset', ['--module' => $module]);
-                } catch (\Throwable $exception) {
-                    Log::error($exception);
-                    $this->error($exception->getMessage());
-                }
-            }
+            if ($this->rollBackConfirmation($module)) $this->rollbackMigrations($module);
 
             $this->newLine();
             $this->line("<fg=yellow> Deleting module $module</>");
 
-            $this->deletingDirectory($module);
-            $this->unregister($module, $bootstrapFile);
+            try {
+                if ($this->deleteModule($module)) {
+                    $deleted++;
+                } else {
+                    $status = self::FAILURE;
+                }
+            } catch (\Throwable $exception) {
+                Log::error($exception);
+                $this->error($exception->getMessage());
+                $status = self::FAILURE;
+            }
         }
+
         $this->newLine();
-        $this->dumpingComposer();
+
+        if ($deleted > 0) $this->dumpingComposer();
+        return $status;
     }
 
     /**
-     * Remove the module directory and update configuration.
+     * Every name is validated before anything is deleted, so one bad name
+     * cannot leave the run half-done.
+     *
+     * @param array<int, mixed> $inputs
+     *
+     * @return list<string>|null null when a name is invalid
      */
-    private function removeDirectory(string $path,): void
+    private function resolveModuleNames(array $inputs): ?array
     {
-        File::deleteDirectory($path);
+        $names = [];
+
+        foreach ($inputs as $input) {
+            try {
+                $names[] = ModuleName::fromInput((string)$input)->value;
+            } catch (InvalidModuleNameException $exception) {
+                $this->error($exception->getMessage());
+                return null;
+            }
+        }
+
+        return array_values(array_unique($names));
     }
 
-    /**
-     * Remove the module from config/modules.php if it exists.
-     */
-    private function updateModuleBootstrap(string $moduleName, string $bootstrapFile,): bool
+    private function deleteConfirmation(string $moduleName): bool
     {
-        $modules = get_modules();
+        if ($this->option('all')) return true;
+        return $this->confirm("Are you sure you want to delete the module ($moduleName)? [y|n]?", false);
+    }
 
-        unset($modules[$moduleName]);
 
-        File::put($bootstrapFile, '<?php return '.humanReadableVarExport($modules, true).';');
+    private function rollBackConfirmation(string $moduleName): bool
+    {
+        if ($this->confirmRollback === 'ya' || $this->option('rollback')) return true;
 
+        if ($this->confirmRollback === 'na') return false;
+
+
+        if (!$this->input->isInteractive()) return false;
+
+        $answer = $this->choice(
+            "Do you want to rollback the module ($moduleName) migrations? (yes|y, no|n, yes for all|ya, no for all|na)",
+            ['y', 'n', 'ya', 'na'],
+            'n',
+        );
+
+        if ($answer === 'ya' || $answer === 'na') $this->confirmRollback = $answer;
+
+        return in_array($answer, ['y', 'ya'], true);
+    }
+
+
+
+    private function rollbackMigrations(string $module): void
+    {
+        try {
+            $exitCode = $this->call('module:migrate-reset', ['--module' => [$module]]);
+
+            if ($exitCode !== self::SUCCESS) {
+                $this->warn("Rolling back the migrations of $module did not complete cleanly.");
+            }
+        } catch (\Throwable $exception) {
+            Log::error($exception);
+            $this->error($exception->getMessage());
+        }
+    }
+
+
+
+    /**
+     * @return bool false when the module could not be removed completely
+     */
+    private function deleteModule(string $module): bool
+    {
+        $path = Module::modulePath($module);
+
+        $dependants = module_registry()->dependantsOf($module);
+
+        if ($dependants !== []) {
+            $this->components->error(ModuleDependencyException::requiredBy($module, $dependants)->getMessage());
+            return false;
+        }
+
+        try {
+            PathGuard::assertInside($path, (string) module_path());
+            PathGuard::assertNotSymlink($path);
+        } catch (UnsafePathException $exception) {
+            $this->components->error($exception->getMessage());
+            return false;
+        }
+
+        if (is_dir($path)) {
+            if (!File::deleteDirectory($path)) {
+                $this->components->twoColumnDetail("<fg=gray> └─ deleting $module directory</>", '<fg=red>✘ could not be deleted!</>');
+                return false;
+            }
+            $this->components->twoColumnDetail("<fg=gray> └─ deleting $module directory</>", '<fg=green>✓ DONE</>');
+        } else {
+            $this->components->twoColumnDetail("<fg=gray> └─ deleting $module directory", '<fg=red>✘ directory not found!</>');
+        }
+
+        $this->unregister($module);
         return true;
     }
 
     /**
-     * @param mixed $module
-     * @return void
-     * @throws Exception
+     * @throws ModuleNotFoundException
      */
-    public function deletingDirectory(mixed $module,): void
+    private function unregister(string $module): void
     {
-        $pathExist = is_dir(Module::modulePath($module)) ? Module::modulePath($module) : false;
-
-        if (!!$pathExist) {
-            $this->removeDirectory($pathExist);
-            $this->components->twoColumnDetail("<fg=gray> └─ deleting $module directory</>", "<fg=green>✓ DONE</>");
-        } else {
-            $this->components->twoColumnDetail("<fg=gray> └─ deleting $module directory", "<fg=red>✘ directory not found!</>");
-        }
-    }
-
-    /**
-     * @param mixed  $module
-     * @param string $bootstrapFile
-     * @return void
-     */
-    public function unregister(string $module, string $bootstrapFile,): void
-    {
-        $isRegistered = (in_array($module, get_modules_name()));
-
-        if ($isRegistered) {
-            $this->updateModuleBootstrap($module, $bootstrapFile);
-            $this->components->twoColumnDetail("<fg=gray> └─ unregistering $module</>", "<fg=green>✓ DONE</>");
-        } else {
-            $this->components->twoColumnDetail("<fg=gray> └─ unregistering $module</>", "<fg=red>✘ not found in bootstrap/modules.php!</>");
+        $registry = module_registry();
+        if (!$registry->has($module)) {
+            $this->components->twoColumnDetail("<fg=gray> └─ unregistering $module</>", '<fg=red>✘ not found in bootstrap/modules.php!</>');
+            return;
         }
 
+        $registry->unregister($module);
+        $this->components->twoColumnDetail("<fg=gray> └─ unregistering $module</>", '<fg=green>✓ DONE</>');
     }
+
+
 
     protected function getArguments(): array
     {
@@ -182,7 +210,7 @@ class DeleteMakeCommand extends Command
     protected function getOptions(): array
     {
         return [
-            ['all', 'a', InputOption::VALUE_NONE, 'delete all modules without confirmation'],
+            ['all', 'a', InputOption::VALUE_NONE, 'skip the confirmation prompt for every given module'],
             ['rollback', 'r', InputOption::VALUE_NONE, 'rollback module(s)'],
         ];
     }
