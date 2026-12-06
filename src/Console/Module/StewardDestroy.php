@@ -30,6 +30,8 @@ class StewardDestroy extends Command
     {
         $dryRun = (bool)$this->option('dry-run');
 
+        $this->showStewardModules();
+
         if (!$dryRun && !$this->option('yes') && !$this->confirm('Are you sure you want to delete STEWARD? It may affect the application.', false)) {
             $this->line('Aborted.');
             return self::SUCCESS;
@@ -52,17 +54,11 @@ class StewardDestroy extends Command
             return self::FAILURE;
         }
 
-        $this->newLine();
-
         $this->line($dryRun
             ? "Simulating removal of <fg=cyan;options=bold>{$stewardName}</>..."
             : "Removing <fg=cyan;options=bold>{$stewardName}</>...");
 
-        $this->showStewardModules();
 
-        if($this->dependantModules !== [] ){
-            if (!$this->confirmForceDelete()) return self::FAILURE;
-        }
 
         if ($dryRun) {
             $this->newLine();
@@ -98,7 +94,7 @@ class StewardDestroy extends Command
         if ($stewardModules === []) return;
 
         $this->newLine();
-        $this->line('These modules work with Steward:');
+        $this->warn('These modules work with Steward:');
 
 
         foreach (array_keys($stewardModules) as $name) {
