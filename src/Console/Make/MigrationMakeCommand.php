@@ -2,10 +2,10 @@
 
 namespace Teksite\Module\Console\Make;
 
-use Illuminate\Console\Concerns\CreatesMatchingTest;
+use Exception;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
-
+use Teksite\Module\Exception\UnsafePathException;
 
 class MigrationMakeCommand extends GeneratorModuleCommand
 {
@@ -33,25 +33,38 @@ class MigrationMakeCommand extends GeneratorModuleCommand
     protected string $type = 'Migration';
 
 
-    public function handle(): void
+    public function handle(): int
     {
+        try {
+            $name = $this->getNameInput();
+        } catch (UnsafePathException $exception) {
+            $this->components->error($exception->getMessage());
+            return self::FAILURE;
+        }
 
-        $name = $this->getNameInput();
+        if (str_contains($name, DIRECTORY_SEPARATOR)) {
+            $this->components->error('A migration name cannot contain directory separators.');
+            return self::FAILURE;
+        }
+
         if ($this->isReservedName($name)) {
             $this->components->error('The name "'.$name.'" is reserved by PHP.');
-            return;
-        }
-        $module = $this->getModuleInput();
-        if (!$this->isModuleExist($module)) {
-            $this->components->error('The module "'.$module.' is not registered or does not exist.');
-            $this->components->error("use steward work instead of module name to make {$this->type} in steward");
-            return;
+            return self::FAILURE;
         }
 
-        $this->generateMigration($name, $module);
+        $module = $this->getModuleInput();
+
+        if (!$this->isModuleExist($module)) {
+            $this->components->error('The module "'.$module.'" is not registered or does not exist.');
+            $this->components->error("use steward work instead of module name to make {$this->type} in steward");
+
+            return self::FAILURE;
+        }
+
+        return $this->generateMigration($name, $this->getModuleInput());
     }
 
-    protected function generateMigration(string $name, string $module,): void
+    protected function generateMigration(string $name, string $module,): int
     {
         $path = $module === 'Steward'
             ? steward_path(config('modules.steward.migration_path', 'database/migrations'), false)
@@ -59,22 +72,22 @@ class MigrationMakeCommand extends GeneratorModuleCommand
 
         $this->ensureDirectoryExistence($path);
 
-        $options = [
-            'name'     => $this->argument('name'),
+        $options = array_filter([
+            'name'     => $name,
             '--table'  => $this->option('table'),
             '--create' => $this->option('create'),
             '--path'   => $path,
-        ];
-        $this->call('make:migration', $options);
+        ], static fn (mixed $value): bool => $value !== null && $value !== false);
+
+        return $this->call('make:migration', $options);
     }
 
     /**
      * Get the stub file for the generator.
      *
      * @return string
-     * @throws \Exception
+     * @throws Exception
      */
-
     protected function getStub(): string
     {
         return '';
