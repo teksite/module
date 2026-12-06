@@ -54,13 +54,11 @@ class TrashControllerMakeCommand extends GeneratorModuleCommand
      */
     protected function replacements(): array
     {
-        $defaultControllerPath = module_path($this->getModuleInput(), 'App\Http\Controllers\Controller.php');
+        $defaultControllerPath = $this->module_path($this->getModuleInput(), 'app/Http/Controllers/Controller.php', true);
 
-        if (file_exists($defaultControllerPath)) {
-            $defaultController = $this->defaultNamespaceController($defaultControllerPath);
-        } else {
-            $defaultController = 'App\Http\Controllers';
-        }
+        $defaultController = file_exists($defaultControllerPath)
+            ? $this->defaultNamespaceController($defaultControllerPath)
+            : 'Illuminate\Routing\Controller';
 
         return ['{{ defaultController }}' => $defaultController];
     }
@@ -80,10 +78,14 @@ class TrashControllerMakeCommand extends GeneratorModuleCommand
 
     private function defaultNamespaceController(string $path,): string
     {
-        $contents = file_get_contents($path);
+        $contents = (string) file_get_contents($path);
 
-        preg_match('/^namespace\s+(.+?);/m', $contents, $nsMatch);
-        preg_match('/^abstract class\s+(\w+)/m', $contents, $classMatch);
+        // The stub does "use {{ defaultController }};" and extends Controller, so the fallback must be a class.
+        if (preg_match('/^namespace\s+(.+?);/m', $contents, $nsMatch) !== 1
+            || preg_match('/^abstract class\s+(\w+)/m', $contents, $classMatch) !== 1) {
+            return 'Illuminate\Routing\Controller';
+        }
+
         return $nsMatch[1].'\\'.$classMatch[1];
     }
 }
