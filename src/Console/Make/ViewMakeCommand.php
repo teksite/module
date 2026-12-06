@@ -3,6 +3,7 @@
 namespace Teksite\Module\Console\Make;
 
 use Illuminate\Foundation\Inspiring;
+use InvalidArgumentException;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
 use Teksite\Module\Console\Make\traits\ViewHandlerTrait;
@@ -50,16 +51,19 @@ class ViewMakeCommand extends GeneratorModuleCommand
         return $this->viewDirectory();
     }
 
-
     /**
-     * add extension to filename
      *
-     * @param string $path
-     * @return string
+     * @throws InvalidArgumentException
      */
-    protected function prepareFile(string $path,): string
+    protected function addExtensionToFilename(string $filename,): string
     {
-        return $path.'.'.ltrim($this->option('extension') ?? '.blade.php', '.');
+        $extension = ltrim((string) ($this->option('extension') ?: 'blade.php'), '.');
+
+        if (preg_match('/^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$/', $extension) !== 1) {
+            throw new InvalidArgumentException('The --extension option may only contain letters, digits and dots.');
+        }
+
+        return $filename.'.'.$extension;
     }
 
     /**
@@ -69,9 +73,11 @@ class ViewMakeCommand extends GeneratorModuleCommand
      */
     protected function replacements(): array
     {
+        $quote = Inspiring::quotes()->random();
+
         return [
-            '{{ quote }}' => Inspiring::quotes()->random(),
-            '{{quote}}'   => Inspiring::quotes()->random(),
+            '{{ quote }}' => $quote,
+            '{{quote}}'   => $quote,
         ];
     }
 
