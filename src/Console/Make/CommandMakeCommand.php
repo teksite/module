@@ -3,6 +3,7 @@
 namespace Teksite\Module\Console\Make;
 
 use Illuminate\Support\Stringable;
+use InvalidArgumentException;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
 use Teksite\Module\Console\Make\traits\CreatesModuleMatchingTest;
@@ -52,10 +53,15 @@ class CommandMakeCommand extends GeneratorModuleCommand
      * set replacements
      *
      * @return array [string $searchable , string $replace ]
+     * @throws InvalidArgumentException
      */
     protected function replacements(): array
     {
         $command = $this->option('command') ?: 'app:'.(new Stringable($this->getNameInput()))->classBasename()->kebab()->value();
+
+        if (preg_match('/^[A-Za-z0-9:_.\-]+$/', (string) $command) !== 1) {
+            throw new InvalidArgumentException('The --command option may only contain letters, digits and ":", "_", ".", "-".');
+        }
 
         return [
             '{{ command }}' => $command,
