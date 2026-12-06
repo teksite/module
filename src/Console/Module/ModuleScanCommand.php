@@ -3,16 +3,30 @@
 namespace Teksite\Module\Console\Module;
 
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Support\Facades\File;
 use ReflectionClass;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\Module\traits\ModuleGeneratorCommandTrait;
+use Teksite\Module\Exception\InvalidModuleNameException;
 use Teksite\Module\Facade\Module;
+use Teksite\Module\Support\ModuleName;
+use Teksite\Module\Support\ProviderSourceInspector;
 
 class ModuleScanCommand extends Command
 {
 
     use ModuleGeneratorCommandTrait;
+
+    /**
+     * Provider base classes shipped by this package, mapped to the module type
+     * they imply when the provider does not declare $type itself.
+     */
+    private const PARENT_TYPES = [
+        'Teksite\\Module\\Providers\\Support\\SelfModuleServiceProvider'          => 'self',
+        'Teksite\\Module\\Providers\\Support\\StewardMangedModuleServiceProvider' => 'steward',
+        'Teksite\\Module\\Providers\\Support\\BaseModuleServiceProvider'          => 'self',
+    ];
 
     protected $name = 'module:scan';
 
@@ -20,115 +34,142 @@ class ModuleScanCommand extends Command
 
     protected string $type = 'Module';
 
-    public function handle(): void
+    /**
+     * @throws \Exception
+     */
+    public function handle(): int
     {
         $this->newLine();
         $widowedModules = $this->getWidowModules();
 
-        if (empty($widowedModules)) {
-            $this->line("<fg=yellow>** all modules has been registered already, nothing to scan **</>");
+        if ($widowedModules === []) {
+            $this->line('<fg=yellow>** all modules has been registered already, nothing to scan **</>');
             $this->newLine();
-            return;
+            return self::SUCCESS;
         }
 
-        $widowedString = implode(',',$widowedModules);
-
-        $this->line("** some directories has been found: $widowedString");
-        $this->line("** now we are trying to validate and register them");
+        $this->line('** some directories have been found: '.implode(', ', $widowedModules));
+        $this->line('** now we are trying to validate and register them (provider files are inspected, never executed)');
         $this->newLine();
 
-        foreach ($widowedModules as $module) {
-            $this->line("scan <fg=cyan;options=bold>{$module}</> ...");
+        $active = filter_var($this->option('active'), FILTER_VALIDATE_BOOLEAN);
+        $registered = 0;
+        $failed = 0;
 
-            $serviceProviderNameNamespace = module_namespace($module) . '\\App\\Providers\\' . $module . "ServiceProvider";
+        foreach ($widowedModules as $directory) {
+            $this->line("scan <fg=cyan;options=bold>{$directory}</> ...");
 
-            $serviceProviderName = $module . "ServiceProvider";
+            $module = $this->validDirectoryName($directory);
+            $type = $module === null ? null : $this->detectModuleType($module);
 
-            $serviceProviderPath = $this->getServiceProviderPath($module, $serviceProviderName);
+            if ($module === null || $type === null) {
+                $failed++;
+                continue;
+            }
 
-            if (!$serviceProviderPath) continue;
-
-            $type = $this->getModuleType($serviceProviderPath, $serviceProviderNameNamespace);
-
-            if (!$type) continue;
-
-            $this->registerModule($module, $type, $this->option('active') === 'true');
+            $this->registerModule($module, $type, $active);
 
             $this->components->twoColumnDetail("<fg=green> └─ $module is registered</>", '<fg=green;options=bold>✓ DONE</>');
-
+            $registered++;
         }
+
         $this->newLine();
-        $this->dumpingComposer();
+
+        if ($registered > 0) $this->dumpingComposer();
+
+        return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
 
-    private function getServiceProviderPath(string $moduleName, string $serviceProviderFileName): false|string
+    /**
+     * The directory name is both the registry key and part of the provider
+     * namespace, so it must already be a valid StudlyCase module name.
+     */
+    private function validDirectoryName(string $directory): ?string
     {
-        $servicePath = module_path($moduleName, "app/Providers/$serviceProviderFileName.php");
-        if (!File::exists($servicePath)) {
-            $this->components->twoColumnDetail("$serviceProviderFileName.php", "<fg=red>✗file can not be found</>");
-            return false;
-
+        try {
+            $name = ModuleName::fromInput($directory);
+        } catch (InvalidModuleNameException $exception) {
+            $this->components->twoColumnDetail($directory, '<fg=red>✗ '.$exception->getMessage().'</>');
+            return null;
         }
-        return $servicePath;
+
+        if ($name->value !== $directory) {
+            $this->components->twoColumnDetail($directory, "<fg=red>✗ rename the directory to {$name->value}</>");
+            return null;
+        }
+
+        return $name->value;
     }
 
-    private function getModuleType(string $serviceProviderPath, string $serviceProviderNameNamespace): false|string
+    /**
+     * @throws FileNotFoundException
+     */
+    private function detectModuleType(string $module): ?string
     {
-        require_once $serviceProviderPath;
+        $providerPath = module_path($module, "app/Providers/{$module}ServiceProvider.php");
 
-        if (!class_exists($serviceProviderNameNamespace)) {
-            $this->components->twoColumnDetail("$serviceProviderNameNamespace", "<fg=red>✗class is not exists</>");
-            return false;
+        if (!File::exists($providerPath)) {
+            $this->components->twoColumnDetail("{$module}ServiceProvider.php", '<fg=red>✗file can not be found</>');
+            return null;
         }
 
+        $expectedClass = module_namespace($module).'\\App\\Providers\\'.$module.'ServiceProvider';
 
-        $ref = new ReflectionClass($serviceProviderNameNamespace);
+        $info = (new ProviderSourceInspector())->inspect(File::get($providerPath));
 
-        $defaultProperties = $ref->getDefaultProperties();
+        $declaredClass = $info['class'] === null
+            ? null
+            : ($info['namespace'] === null ? '' : $info['namespace'].'\\').$info['class'];
 
-        $type = $defaultProperties['type'] ?? null;
-        if (!in_array($type, ['steward', 'self'])) {
-            $this->components->twoColumnDetail("$serviceProviderNameNamespace", "<fg=red>✗module type is not valid or not set</>");
-            $this->line("<fg=gray>module should be self(manged bt itself) or steward (managed by steward)</>");
-            return false;
+        if ($declaredClass !== $expectedClass) {
+            $this->components->twoColumnDetail($expectedClass, '<fg=red>✗class is not declared in the provider file</>');
+            return null;
         }
+
+        $type = $info['type'] ?? self::PARENT_TYPES[$info['parent'] ?? ''] ?? null;
+
+        if (!in_array($type, ['steward', 'self'], true)) {
+            $this->components->twoColumnDetail($expectedClass, '<fg=red>✗module type is not valid or can not be detected</>');
+            $this->line("<fg=gray>extend SelfModuleServiceProvider / StewardMangedModuleServiceProvider, or declare: protected string \$type = 'self' | 'steward';</>");
+            return null;
+        }
+
         return $type;
     }
 
+    /**
+     * @return list<string>
+     */
     private function getWidowModules(): array
     {
         $modulesBasePath = module_path();
 
         if (!File::isDirectory($modulesBasePath)) return [];
 
-        $directories = File::directories($modulesBasePath);
         $registeredModules = get_modules_name();
+        $widowed = [];
 
-        $modulesNeedToBeRegistered = [];
+        foreach (File::directories($modulesBasePath) as $directory) {
+            $name = basename($directory);
 
-        foreach ($directories as $dir) {
-            $moduleName = basename($dir);
-            if (in_array($moduleName, $registeredModules)) continue;
-            $modulesNeedToBeRegistered[] = $moduleName;
+            if (str_starts_with($name, '.') || in_array($name, $registeredModules, true)) continue;
+
+            $widowed[] = $name;
         }
 
-        return $modulesNeedToBeRegistered;
+        sort($widowed);
+        return $widowed;
     }
-
 
     protected function getArguments(): array
     {
-        return [
-        ];
+        return [];
     }
-
 
     protected function getOptions(): array
     {
         return [
-            ['active', null, InputOption::VALUE_OPTIONAL, 'active module as scan or not (true or false | default : false)'],
+            ['active', null, InputOption::VALUE_OPTIONAL, 'activate modules while scanning (true or false | default : false)'],
         ];
     }
-
-
 }
