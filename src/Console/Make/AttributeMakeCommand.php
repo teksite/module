@@ -2,6 +2,7 @@
 
 namespace Teksite\Module\Console\Make;
 
+use InvalidArgumentException;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
 
@@ -49,10 +50,11 @@ class AttributeMakeCommand extends GeneratorModuleCommand
      * set replacements
      *
      * @return array [string $searchable , string $replace ]
+     * @throws InvalidArgumentException
      */
     protected function replacements(): array
     {
-        $target = strtolower($this->option('target')) ?? 'class';
+        $target = strtolower($this->option('target')) ?: 'class';
 
         $map = [
             'class'    => 'Attribute::TARGET_CLASS',
@@ -68,12 +70,14 @@ class AttributeMakeCommand extends GeneratorModuleCommand
         $assignCode = '';
 
         if ($paramsOption !== '') {
-            $params = explode(',', $paramsOption);
             $pairs = [];
 
-            foreach ($params as $param) {
-                [$name, $type] = array_map('trim', explode(':', $param));
-                $pairs[] = "public {$type} \${$name}";
+            foreach (explode(',', $paramsOption) as $param) {
+                if (preg_match('/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(\??[A-Za-z_][A-Za-z0-9_\\\\|]*)\s*$/', $param, $parts) !== 1) {
+                    throw new InvalidArgumentException('Each --params entry must look like "name:type" (letters, digits and "_" only), got "'.trim($param).'".');
+                }
+
+                $pairs[] = "public {$parts[2]} \${$parts[1]}";
             }
 
             $paramsCode = implode(', ', $pairs);
