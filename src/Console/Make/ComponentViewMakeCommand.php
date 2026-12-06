@@ -2,8 +2,10 @@
 
 namespace Teksite\Module\Console\Make;
 
-use Illuminate\Console\Concerns\CreatesMatchingTest;
+use Exception;
 use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
 use Teksite\Module\Console\Make\traits\ViewHandlerTrait;
@@ -39,27 +41,45 @@ class ComponentViewMakeCommand extends GeneratorModuleCommand
      * Get the stub file for the generator.
      *
      * @return string
-     * @throws \Exception
+     * @throws Exception
      */
     protected function getStub(): string
     {
         return $this->resolveStubPath('stubs/view.stub');
     }
 
+    /**
+     * The views directory of the module plus "components". It used to be built
+     * from the view NAME ("my-view/Components"), which put the file outside the views' directory.
+     */
     protected function path(): string
     {
-        return $this->viewPath().'/Components';
+        return $this->viewDirectory('components');
+    }
+
+    /**
+     * Component views are kebab-cased, like the view name the component class
+     * renders (see ComponentMakeCommand).
+     */
+    protected function resolveFilename(string $filename,): string
+    {
+        return Str::kebab($filename);
     }
 
     /**
      * add extension to filename
      *
-     * @param string $filename
-     * @return string
+     * @throws InvalidArgumentException
      */
     protected function addExtensionToFilename(string $filename,): string
     {
-        return $filename.'.'.ltrim($this->option('extension') ?? '.blade.php', '.');
+        $extension = ltrim((string) ($this->option('extension') ?: 'blade.php'), '.');
+
+        if (preg_match('/^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$/', $extension) !== 1) {
+            throw new InvalidArgumentException('The --extension option may only contain letters, digits and dots.');
+        }
+
+        return $filename.'.'.$extension;
     }
 
     /**
