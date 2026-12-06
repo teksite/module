@@ -5,6 +5,8 @@
     "alias": "{{ alias }}",
     "description": "",
     "keywords": [],
-    "providers": "{{ providers }}"
+    "requires": [],
+    "providers": "{{ providers }}",
+    "author":"",
+    "url":""
 }
-
