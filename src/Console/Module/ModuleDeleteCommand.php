@@ -18,7 +18,7 @@ use Teksite\Module\Facade\Module;
 use Teksite\Module\Support\ModuleName;
 use Teksite\Module\Support\PathGuard;
 
-class DeleteMakeCommand extends Command
+class ModuleDeleteCommand extends Command
 {
     use ModuleGeneratorCommandTrait;
 
