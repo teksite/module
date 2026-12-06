@@ -2,14 +2,13 @@
 
 namespace Teksite\Module\Console\Make;
 
-use Symfony\Component\Console\Input\InputInterface;
+use Exception;
+use InvalidArgumentException;
 use Symfony\Component\Console\Input\InputOption;
-use Symfony\Component\Console\Output\OutputInterface;
 use Teksite\Module\Console\GeneratorModuleCommand;
 
 class ControllerMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -35,13 +34,17 @@ class ControllerMakeCommand extends GeneratorModuleCommand
      * Get the stub file for the generator.
      *
      * @return string
-     * @throws \Exception
+     * @throws Exception
      */
     protected function getStub(): string
     {
         $stub = null;
 
         if ($type = $this->option('type')) {
+            if (!is_string($type) || preg_match('/^[A-Za-z]+(\.[A-Za-z]+)*$/', $type) !== 1) {
+                throw new InvalidArgumentException('The --type option may only contain letters and dots.');
+            }
+
             $stub = "stubs/controller/controller.{$type}.stub";
         } elseif ($this->option('parent')) {
             $stub = $this->option('singleton')
@@ -77,33 +80,31 @@ class ControllerMakeCommand extends GeneratorModuleCommand
      * set replacements
      *
      * @return array [string $searchable , string $replace ]
-     * @throws \Exception
+     * @throws Exception
      */
     protected function replacements(): array
     {
         $replace = [];
-        if ($this->option('parent')) {
-            $replace = $this->buildParentReplacements();
-        }
-        if ($this->option('model')) {
-            $replace = $this->modelNameReplaces('controller', true);
-        }
 
-        if ($this->option('creatable')) {
-            $replace['abort(404);'] = '//';
-        }
+        if ($this->option('parent')) $replace = $this->buildParentReplacements();
 
-        $baseControllerPath = $this->module_path($this->getModuleInput(), 'app/Http/Controllers');
-        $baseControllerExists = file_exists($baseControllerPath);
+        if ($this->option('model'))$replace = array_merge($replace, $this->modelNameReplaces('controller', true));
+
+        if ($this->option('creatable')) $replace['abort(404);'] = '//';
+
+        $baseControllerExists = file_exists($this->module_path($this->getModuleInput(), 'app/Http/Controllers/Controller.php', true));
+
         if ($baseControllerExists) {
             $replace["{{ rootNamespace }}"] = $this->module_namespace($this->getModuleInput(), 'App\\');
         } else {
             $replace[' extends Controller'] = '';
             $replace["use {{ rootNamespace }}Http\Controllers\Controller;\n"] = '';
+            $replace["use {{ rootNamespace }}\\Http\\Controllers\\Controller;\n"] = '';
         }
 
-        $requestReplace = $this->buildFormRequestReplacements($replace, $this->filename);
-        return array_merge($replace, $requestReplace);
+        $requestBase = $replace['{{ model }}'] ?? preg_replace('/Controller$/', '', (string)$this->filename);
+
+        return array_merge($replace, $this->buildFormRequestReplacements($replace, $requestBase));
     }
 
     /**
@@ -128,49 +129,26 @@ class ControllerMakeCommand extends GeneratorModuleCommand
     }
 
     /**
-     * Interact further with the user if they were prompted for missing arguments.
+     * Qualify a model name given on the command line.
      *
-     * @param \Symfony\Component\Console\Input\InputInterface   $input
-     * @param \Symfony\Component\Console\Output\OutputInterface $output
-     * @return void
+     * @throws InvalidArgumentException
      */
-    protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output,): void
+    protected function parseModel(string $model): string
     {
-        if ($this->didReceiveOptions($input)) {
-            return;
+        if (preg_match('([^A-Za-z0-9_/\\\\])', $model) === 1) {
+            throw new InvalidArgumentException('Model name contains invalid characters.');
         }
 
-        $type = select('Which type of controller would you like?', [
-            'empty'     => 'Empty',
-            'resource'  => 'Resource',
-            'singleton' => 'Singleton',
-            'api'       => 'API',
-            'invokable' => 'Invokable',
-        ]);
-
-        if ($type !== 'empty') {
-            $input->setOption($type, true);
-        }
-
-        if (in_array($type, ['api', 'resource', 'singleton'])) {
-            $model = suggest(
-                "What model is this $type controller for? (Optional)",
-                $this->findAvailableModels(),
-            );
-
-            if ($model) {
-                $input->setOption('model', $model);
-            }
-        }
+        return (string)$this->qualifyModel($model);
     }
 
     protected function buildParentReplacements(): array
     {
-        $parentModelClass = $this->parseModel($this->option('parent'));
+        $parentModelClass = $this->parseModel((string)$this->option('parent'));
 
         if (!class_exists($parentModelClass) &&
-            confirm("A {$parentModelClass} model does not exist. Do you want to generate it?", default: true)) {
-            $this->call('make:model', ['name' => $parentModelClass]);
+            $this->confirm("A {$parentModelClass} model does not exist. Do you want to generate it?", true)) {
+            $this->call('module:make-model', ['name' => class_basename($parentModelClass), 'module' => $this->getModuleInput()]);
         }
 
         return [
@@ -186,18 +164,17 @@ class ControllerMakeCommand extends GeneratorModuleCommand
         ];
     }
 
-    protected function buildFormRequestReplacements(array $replace, $modelClass,): array
+    /**
+     * @throws Exception
+     */
+    protected function buildFormRequestReplacements(array $replace, $modelClass): array
     {
-        [$namespace, $storeRequestClass, $updateRequestClass] = [
-            'Illuminate\\Http', 'Request', 'Request',
-        ];
+        [$namespace, $storeRequestClass, $updateRequestClass] = ['Illuminate\\Http', 'Request', 'Request',];
 
         if ($this->option('requests')) {
             $namespace = $this->module_namespace($this->getModuleInput()).'\\App\\Http\\Requests';
 
-            [$storeRequestClass, $updateRequestClass] = $this->generateFormRequests(
-                $modelClass,
-            );
+            [$storeRequestClass, $updateRequestClass] = $this->generateFormRequests($modelClass,);
         }
 
         $namespacedRequests = $namespace.'\\'.$storeRequestClass.';';
@@ -226,18 +203,17 @@ class ControllerMakeCommand extends GeneratorModuleCommand
      * @param string $modelClass
      * @return array
      */
-    protected function generateFormRequests(string $modelClass,): array
+    protected function generateFormRequests(string $modelClass): array
     {
         $storeRequestClass = 'Store'.class_basename($modelClass).'Request';
         $updateRequestClass = 'Update'.class_basename($modelClass).'Request';
 
-        $options = [
-            '--api'  => $this->hasOption('api') && $this->option('api'),
-            'module' => $this->getModuleInput(),
-        ];
-        if ($this->option('api')) {
-            $options[] = '--api';
+        $options = ['module' => $this->getModuleInput()];
+
+        if ($this->option('api') && class_exists('Teksite\Extralaravel\Http\ApiFormRequest')) {
+            $options['--api'] = true;
         }
+
         $this->call('module:make-request', ['name' => $storeRequestClass, ...$options]);
         $this->call('module:make-request', ['name' => $updateRequestClass, ...$options]);
 
