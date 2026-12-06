@@ -4,6 +4,7 @@ namespace Teksite\Module\Console\Make;
 
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
+use Teksite\Module\Exception\FileNotFoundException;
 
 class ResourceMakeCommand extends GeneratorModuleCommand
 {
@@ -30,11 +31,11 @@ class ResourceMakeCommand extends GeneratorModuleCommand
     protected string $type = 'Resource';
 
 
-    public function handle(): void
+    public function handle(): int
     {
         if ($this->collection()) $this->type = 'Resource collection';
 
-        parent::handle();
+        return parent::handle();
     }
 
     /**
@@ -59,7 +60,7 @@ class ResourceMakeCommand extends GeneratorModuleCommand
      */
     protected function collection(): bool
     {
-        return $this->option('collection') || str_ends_with($this->argument('name'), 'Collection');
+        return $this->option('collection') || str_ends_with((string) $this->argument('name'), 'Collection');
     }
 
     protected function path(): string
