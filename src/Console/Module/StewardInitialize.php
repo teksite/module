@@ -23,60 +23,58 @@ class StewardInitialize extends Command
 
     protected string $type = 'Module';
 
-    public function handle(): void
+    public function handle(): int
     {
         $stewardName = 'Steward';
-
-        $stewardPath = $this->getStewardPath();
+        $stewardPath = steward_path();
 
         if (File::exists($stewardPath)) {
             $this->error("the Steward directory already exists at {$stewardPath}.");
-            return;
+            return self::FAILURE;
         }
 
         $this->newLine();
         $this->line("making <fg=cyan;options=bold>$stewardName</>:");
 
-        $this->createDirectories($stewardPath, $stewardName);
-        $this->createFiles($stewardPath, $stewardName);
+        try {
+            $this->createScaffoldDirectories($stewardPath, $stewardName);
+            $this->createFiles($stewardPath, $stewardName);
+        } catch (\Throwable $exception) {
+            $this->components->error("Steward creation failed: {$exception->getMessage()}");
+            $this->rollbackScaffold($stewardPath);
+            return self::FAILURE;
+        }
 
         $this->newLine();
+        module_registry()->flush();
         $this->dumpingComposer();
 
         $this->output->getFormatter()->setStyle('success', new OutputFormatterStyle('black', 'blue', ['bold']));
         $this->newLine();
 
         $this->info("<success>SUCCESS</success> $stewardName created successfully.");
+        return self::SUCCESS;
     }
 
 
-    private function createDirectories(string $path, string $stewardName,): void
-    {
-        $this->createScaffoldDirectories($path, $stewardName);
-    }
-
-    private function createFiles(string $path, string $stewardName,): void
+    private function createFiles(string $path, string $stewardName): void
     {
         $namespace = Module::stewardNamespace();
-
         $modulePath = Module::stewardPath(absolute: false);
 
-
-        /* Register Composer file  */
-        $this->line(" └─ making files");
+        $this->line(' └─ making files');
 
         $this->generateFile(
             'stubs/steward/composer.stub',
             [
                 '{{ moduleLowerName }}' => strtolower($stewardName),
                 '{{ moduleName }}'      => $stewardName,
-                '{{ modulePath }}'      => str_replace("\\", '/', $modulePath),
-                '{{ namespace }}'       => str_replace("\\", '\\\\', $namespace),
+                '{{ modulePath }}'      => str_replace('\\', '/', $modulePath),
+                '{{ namespace }}'       => str_replace('\\', '\\\\', $namespace),
             ],
             "{$path}/composer.json",
         );
 
-        /* Register ServiceProvider files  */
         $this->generateFile(
             'stubs/steward/provider-steward.stub',
             [
@@ -84,45 +82,43 @@ class StewardInitialize extends Command
                 '{{ class }}'           => "{$stewardName}ServiceProvider",
                 '{{ module }}'          => $stewardName,
                 '{{ moduleLowerName }}' => strtolower($stewardName),
-
             ],
             "{$path}/app/Providers/StewardServiceProvider.php",
         );
+
         $this->generateFile(
             'stubs/steward/provider-modules-hq.stub',
             [
                 '{{ namespace }}'       => "{$namespace}\\App\\Providers",
-                '{{ class }}'           => "ModulesHeadquarterServiceProvider",
+                '{{ class }}'           => 'ModulesHeadquarterServiceProvider',
                 '{{ module }}'          => $stewardName,
                 '{{ moduleLowerName }}' => strtolower($stewardName),
-
             ],
             "{$path}/app/Providers/ModulesHeadquarterServiceProvider.php",
         );
+
         $this->generateFile(
             'stubs/steward/provider-route.stub',
             [
                 '{{ namespace }}'       => "{$namespace}\\App\\Providers",
-                '{{ class }}'           => "RoutesHeadquarterServiceProvider",
+                '{{ class }}'           => 'RoutesHeadquarterServiceProvider',
                 '{{ module }}'          => $stewardName,
                 '{{ moduleLowerName }}' => strtolower($stewardName),
-
             ],
             "{$path}/app/Providers/RoutesHeadquarterServiceProvider.php",
         );
 
-        /* Register Event ServiceProvider file  */
         $this->generateFile(
             'stubs/provider-event.stub',
             [
                 '{{ namespace }}'       => "{$namespace}\\App\\Providers",
-                '{{ class }}'           => "EventServiceProvider",
+                '{{ class }}'           => 'EventServiceProvider',
                 '{{ moduleLowerName }}' => strtolower($stewardName),
                 '{{ module }}'          => $stewardName,
             ],
             "{$path}/app/Providers/EventServiceProvider.php",
         );
-        /* Register Abstract controller file  */
+
         $this->generateFile(
             'stubs/controller-abstract.stub',
             [
@@ -130,7 +126,7 @@ class StewardInitialize extends Command
             ],
             "{$path}/app/Http/Controllers/Controller.php",
         );
-        /* Register config file  */
+
         $this->generateFile(
             'stubs/config.stub',
             [
@@ -138,31 +134,34 @@ class StewardInitialize extends Command
             ],
             "{$path}/config/config.php",
         );
-        /* Register JS file  */
+
         $this->generateFile(
             'stubs/js.stub',
             [],
-            "{$path}/resources/js/app.js",
+            "{$path}/resources/js/app.js"
         );
-        /* Register CSS file  */
+
         $this->generateFile(
             'stubs/css.stub',
             [],
-            "{$path}/resources/css/app.css",
-        );
-        /* Register master blade file  */
+            "{$path}/resources/css/app.css");
+
         $this->generateFile(
             'stubs/view.stub',
-            ['{{ quote }}' => Inspiring::quote()],
+            [
+                '{{ quote }}' => Inspiring::quote(),
+            ],
             "{$path}/resources/views/master.blade.php",
         );
-        /* Register web route file  */
+
         $this->generateFile(
             'stubs/route-web.stub',
-            ['{{ module }}' => strtolower($stewardName)],
+            [
+                '{{ module }}' => strtolower($stewardName),
+            ],
             "{$path}/routes/web.php",
         );
-        /* Register Seeder file */
+
         $this->generateFile(
             'stubs/seeder.stub',
             [
@@ -170,32 +169,29 @@ class StewardInitialize extends Command
                 '{{ namespace }}' => "{$namespace}\\Database\\Seeders",
                 '{{ class }}'     => "{$stewardName}DatabaseSeeder",
             ],
-
-            "{$path}/database/Seeders/{$stewardName}DatabaseSeeder.php",
+            "{$path}/database/seeders/{$stewardName}DatabaseSeeder.php",
         );
-        /* Register info file  */
+
         $this->generateFile(
             'stubs/info.stub',
             [
                 '{{ name }}'      => $stewardName,
                 '{{ alias }}'     => strtolower($stewardName),
-                '{{ providers }}' => str_replace('\\', '\\\\', "$namespace\App\Providers\\".$stewardName."ServiceProvider"),
+                '{{ providers }}' => str_replace('\\', '\\\\', "$namespace\\App\\Providers\\".$stewardName.'ServiceProvider'),
             ],
-
             "{$path}/info.json",
         );
-
     }
 
-    private function generateFile(string $stub, array $replacements, string $destination,): void
+
+    private function generateFile(string $stub, array $replacements, string $destination): void
     {
         $this->generateScaffoldFile($stub, $replacements, $destination);
     }
 
     protected function getArguments(): array
     {
-        return [
-        ];
+        return [];
     }
 
 }
