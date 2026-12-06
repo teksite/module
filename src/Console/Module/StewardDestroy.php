@@ -2,11 +2,14 @@
 
 namespace Teksite\Module\Console\Module;
 
+use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Formatter\OutputFormatterStyle;
 use Teksite\Module\Console\Module\Traits\ModuleGeneratorCommandTrait;
+use Teksite\Module\Exception\UnsafePathException;
+use Teksite\Module\Support\PathGuard;
 
 class StewardDestroy extends Command
 {
@@ -18,84 +21,108 @@ class StewardDestroy extends Command
 
     protected string $type = 'Module';
 
+    protected array $dependantModules = [];
+
     /**
-     * @throws \Exception
+     * @throws Exception
      */
-    public function handle(): void
+    public function handle(): int
     {
-        $answer = 'n';
+        $dryRun = (bool)$this->option('dry-run');
 
-        if ($this->option('yes')) $answer = 'y';
-        else  $this->ask('are you sure you want to delete STEWARD , it may affect on the application? (y,yes | no,n)', 'n');
+        if (!$dryRun && !$this->option('yes') && !$this->confirm('Are you sure you want to delete STEWARD? It may affect the application.', false)) {
+            $this->line('Aborted.');
+            return self::SUCCESS;
+        }
 
-        if (!in_array($answer, ['y', 'yes'])) return;
 
         $stewardName = 'Steward';
-        $stewardPath = $this->getStewardPath();
-        $dryRun = $this->option('dry-run');
+        $stewardPath = steward_path();
 
         if (!File::isDirectory($stewardPath)) {
             $this->error("The {$stewardName} directory does not exist at {$stewardPath}.");
-            return;
+            return self::FAILURE;
+        }
+
+        try {
+            PathGuard::assertInside($stewardPath, base_path());
+            PathGuard::assertNotSymlink($stewardPath);
+        } catch (UnsafePathException $exception) {
+            $this->error($exception->getMessage());
+            return self::FAILURE;
         }
 
         $this->newLine();
 
-        if ($dryRun) {
-            $this->line("Simulating removal of <fg=cyan;options=bold>{$stewardName}</>...");
-        } else {
-            $this->line("Removing <fg=cyan;options=bold>{$stewardName}</>...");
-        }
+        $this->line($dryRun
+            ? "Simulating removal of <fg=cyan;options=bold>{$stewardName}</>..."
+            : "Removing <fg=cyan;options=bold>{$stewardName}</>...");
 
         $this->showStewardModules();
 
+        if($this->dependantModules !== [] ){
+            if (!$this->confirmForceDelete()) return self::FAILURE;
+        }
+
         if ($dryRun) {
             $this->newLine();
-            $this->info("<fg=yellow;options=bold>DRY-RUN</> No files or Composer configuration were changed.");
-            return;
+            $this->info('<fg=yellow;options=bold>DRY-RUN</> No files or Composer configuration were changed.');
+            return self::SUCCESS;
         }
 
-        if (!$this->removeDirectory($stewardPath)) {
+        if (!File::deleteDirectory($stewardPath)) {
             $this->newLine();
             $this->error("FAILED: Something went wrong while deleting {$stewardName}.");
-            return;
+
+            return self::FAILURE;
         }
 
+        module_registry()->flush();
         $this->dumpingComposer();
         $this->newLine();
 
         $this->output->getFormatter()->setStyle('success', new OutputFormatterStyle('black', 'blue', ['bold']));
-
         $this->info("<success>SUCCESS</success> {$stewardName} deleted successfully.");
-    }
+        return self::SUCCESS;
 
-    private function removeDirectory(string $path,): bool
-    {
-        return File::deleteDirectory($path);
     }
 
     private function showStewardModules(): void
     {
-        $modules = get_modules();
+        $stewardModules = array_filter(
+            get_modules(),
+            static fn(array $module): bool => ($module['type'] ?? 'self') === 'steward',
+        );
 
-        $stewardModules = array_filter($modules, static fn(array $module,): bool => ($module['type'] ?? 'self') === 'steward');
-
+        $this->dependantModules = $stewardModules;
         if ($stewardModules === []) return;
 
         $this->newLine();
         $this->line('These modules work with Steward:');
 
 
-        foreach ($stewardModules as $name => $module) {
+        foreach (array_keys($stewardModules) as $name) {
             $this->line("  - {$name}");
         }
+        $this->newLine();
+    }
+
+    protected function confirmForceDelete(): bool{
+
+        $force = $this->option('force');
+        if ($force) return true;
+
+        if ($this->confirm('Are you sure you want to delete STEWARD? ')) return true;
+        $this->line('Aborted.');
+        return false;
     }
 
     protected function getOptions(): array
     {
         return [
-            ['dry-run', null, InputOption::VALUE_NONE, 'Simulate deleting Steward without making any changes.',],
-            ['yes', '-y', InputOption::VALUE_NONE, 'delete without confirmation.',],
+            ['dry-run', null, InputOption::VALUE_NONE, 'Simulate deleting Steward without making any changes.'],
+            ['yes', 'y', InputOption::VALUE_NONE, 'delete without confirmation.'],
+            ['force', null, InputOption::VALUE_NONE, 'Force delete.'],
         ];
     }
 
