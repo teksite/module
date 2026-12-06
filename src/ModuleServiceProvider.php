@@ -29,6 +29,7 @@ use Teksite\Module\Console\Make\NotificationMakeCommand;
 use Teksite\Module\Console\Make\ObserverMakeCommand;
 use Teksite\Module\Console\Make\PolicyMakeCommand;
 use Teksite\Module\Console\Make\ProviderMakeCommand;
+use Teksite\Module\Console\Make\RepositoryMakeCommand;
 use Teksite\Module\Console\Make\RequestMakeCommand;
 use Teksite\Module\Console\Make\ResourceMakeCommand;
 use Teksite\Module\Console\Make\RouteChannelMakeCommand;
@@ -45,7 +46,7 @@ use Teksite\Module\Console\Migrate\RefreshCommands;
 use Teksite\Module\Console\Migrate\ResetCommands;
 use Teksite\Module\Console\Migrate\RollbackCommands;
 use Teksite\Module\Console\Migrate\SeedCommand;
-use Teksite\Module\Console\Module\DeleteMakeCommand;
+use Teksite\Module\Console\Module\ModuleDeleteCommand;
 use Teksite\Module\Console\Module\ModuleCacheCommand;
 use Teksite\Module\Console\Module\ModuleClearCommand;
 use Teksite\Module\Console\Module\ModuleDisableCommand;
@@ -71,7 +72,7 @@ class ModuleServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerRegistry();
         $this->registerFacades();
-//        $this->registerAutoloader();
+        //        $this->registerAutoloader();
         $this->registerProviders();
         $this->registerStubPath();
     }
@@ -104,8 +105,8 @@ class ModuleServiceProvider extends ServiceProvider
      */
     public function registerRegistry(): void
     {
-        $this->app->singleton(RegistryFile::class, static fn (): RegistryFile => new RegistryFile(module_bootstrap_path()));
-        $this->app->singleton(ManifestCache::class, static fn (): ManifestCache => new ManifestCache(module_manifest_cache_path()));
+        $this->app->singleton(RegistryFile::class, static fn(): RegistryFile => new RegistryFile(module_bootstrap_path()));
+        $this->app->singleton(ManifestCache::class, static fn(): ManifestCache => new ManifestCache(module_manifest_cache_path()));
         $this->app->singleton(ModuleInfoReader::class);
         $this->app->singleton(DependencyResolver::class);
         $this->app->singleton(ModuleManifestCompiler::class);
@@ -128,7 +129,7 @@ class ModuleServiceProvider extends ServiceProvider
      */
     public function registerAutoloader(): void
     {
-        $mode = (string) config('modules.autoload.mode', 'auto');
+        $mode = (string)config('modules.autoload.mode', 'auto');
 
         if (!in_array($mode, ['auto', 'runtime'], true)) return;
 
@@ -194,6 +195,7 @@ class ModuleServiceProvider extends ServiceProvider
             ObserverMakeCommand::class,
             PolicyMakeCommand::class,
             ProviderMakeCommand::class,
+            RepositoryMakeCommand::class,
             RequestMakeCommand::class,
             ResourceMakeCommand::class,
             RuleMakeCommand::class,
@@ -205,22 +207,21 @@ class ModuleServiceProvider extends ServiceProvider
             TrashControllerMakeCommand::class,
 
             /* Module -> Migration and Seeds */
-            MigrateCommands::class,
-            ResetCommands::class,
-            RollbackCommands::class,
-            SeedCommand::class,
-            FreshCommands::class,
-            RefreshCommands::class,
+            //            MigrateCommands::class,
+            //            ResetCommands::class,
+            //            RollbackCommands::class,
+            //            SeedCommand::class,
+            //            FreshCommands::class,
+            //            RefreshCommands::class,
 
             /* Module -> Generator and lifecycle commands */
             ModuleMakeCommand::class,
-            DeleteMakeCommand::class,
+            ModuleDeleteCommand::class,
             ModuleEnableCommand::class,
             ModuleDisableCommand::class,
             ModuleScanCommand::class,
-//            ModuleCacheCommand::class,
-//            ModuleClearCommand::class,
-
+            ModuleCacheCommand::class,
+            ModuleClearCommand::class,
 
             /* Steward -> Generator commands */
             StewardInitialize::class,
@@ -228,7 +229,7 @@ class ModuleServiceProvider extends ServiceProvider
 
         ];
 
-        if (is_steward_installed())  $commands[] = RouteChannelMakeCommand::class;
+        if (is_steward_installed()) $commands[] = RouteChannelMakeCommand::class;
 
         $this->commands($commands);
     }
