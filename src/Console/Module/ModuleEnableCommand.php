@@ -19,47 +19,49 @@ class ModuleEnableCommand extends Command
 
     protected string $type = 'Module';
 
-    public function handle(): void
+    public function handle(): int
     {
-        $moduleName = Str::studly($this->argument('name'));
+        $name = $this->resolveModuleName((string) $this->argument('name'));
 
+        if ($name === null) return self::FAILURE;
+
+        $moduleName = $name->value;
         $modulePath = $this->getModulePath($moduleName);
 
         $this->newLine();
 
-        if (!$this->validating($moduleName, $modulePath)) return;
+        if (!$this->validating($moduleName, $modulePath))return self::FAILURE;
 
-        $this->enableModule($moduleName);
+        if (!$this->enableModule($moduleName)) return self::FAILURE;
 
-        $this->newLine();
-
-        $this->dumpingComposer();
 
         $this->output->getFormatter()->setStyle('success', new OutputFormatterStyle('black', 'blue', ['bold']));
         $this->newLine();
 
         $this->info("<success>SUCCESS</success> Module $moduleName is enabled successfully.");
         $this->newLine();
+
+        return self::SUCCESS;
     }
 
-    private function validating(string $moduleName, $modulePath): bool
+    private function validating(string $moduleName, string $modulePath): bool
     {
         return $this->validateModuleState($moduleName, $modulePath, shouldAlreadyExist: true, shouldAlreadyBeRegistered: true);
     }
 
-    private function enableModule(string $moduleName): void
+    private function enableModule(string $moduleName): bool
     {
         $this->line("enabling $moduleName");
 
         try {
             Module::enable($moduleName);
-            $this->components->twoColumnDetail("<fg=gray>  └─ updating bootstrap file</>", "<fg=green>✓ DONE</>");
-
-            return;
-        }catch (\Exception $exception){
+            $this->components->twoColumnDetail('<fg=gray>  └─ updating bootstrap file</>', '<fg=green>✓ DONE</>');
+            return true;
+        } catch (\Throwable $exception) {
             Log::error($exception);
-            $this->components->twoColumnDetail("<fg=gray>  └─ updating bootstrap file</>", "<fg=red>✗  failed</>");
-            return;
+            $this->components->twoColumnDetail('<fg=gray>  └─ updating bootstrap file</>', '<fg=red>✗  failed</>');
+            $this->error($exception->getMessage());
+            return false;
         }
     }
 }
