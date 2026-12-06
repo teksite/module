@@ -2,6 +2,7 @@
 
 namespace Teksite\Module\Console\Make;
 
+use Exception;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
 use Teksite\Module\Console\Make\traits\ViewHandlerTrait;
@@ -32,7 +33,7 @@ class MailMakeCommand extends GeneratorModuleCommand
     protected string $type = 'Mailable';
 
     /**
-     * @throws \Exception
+     * @throws Exception
      */
     protected function handler(): void
     {
@@ -46,7 +47,7 @@ class MailMakeCommand extends GeneratorModuleCommand
      * Get the stub file for the generator.
      *
      * @return string
-     * @throws \Exception
+     * @throws Exception
      */
     protected function getStub(): string
     {
@@ -71,7 +72,8 @@ class MailMakeCommand extends GeneratorModuleCommand
     {
         $nameSegment = explode(DIRECTORY_SEPARATOR, $this->getNameInput());
         $subject = array_pop($nameSegment);
-        $view = $this->getModuleInput()."::".$this->viewPath('mail');
+
+        $view = $this->getLowerNameModule()."::".$this->viewPath('mail');
         return [
             '{{subject}}'   => $subject,
             '{{ subject }}' => $subject,

@@ -2,9 +2,13 @@
 
 namespace Teksite\Module\Console\Make;
 
+use Illuminate\Support\Str;
+use RuntimeException;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
+use Teksite\Module\Exception\UnsafePathException;
+use Teksite\Module\Support\PathGuard;
 
 class RouteChannelMakeCommand extends GeneratorModuleCommand
 {
@@ -56,17 +60,6 @@ class RouteChannelMakeCommand extends GeneratorModuleCommand
     }
 
     /**
-     * add extension to filename
-     *
-     * @param string $path
-     * @return string
-     */
-    protected function prepareFile(string $path,): string
-    {
-        return $path.'.'.ltrim($this->option('file') ?? 'channel.php', '.');
-    }
-
-    /**
      * set replacements
      *
      * @return array [string $searchable , string $replace ]
@@ -101,13 +94,24 @@ class RouteChannelMakeCommand extends GeneratorModuleCommand
         ];
     }
 
+    /**
+     * The "name" of this generator is the --file option. It is validated like
+     * every other name, and its ".php" suffix is removed because the generator
+     * appends the extension itself (the file used to be created as "channels.php.php").
+     *
+     * @throws UnsafePathException
+     */
     protected function getNameInput(): string
     {
-        return $this->option('file') ?? 'channels.php';
+        $file = (string) ($this->option('file') ?: 'channels.php');
+
+        if (Str::endsWith($file, '.php')) $file = Str::substr($file, 0, -4);
+
+        return PathGuard::assertSafeRelativePath($file);
     }
 
     protected function prepareToProcess(): void
     {
-        if (!isBroadcastingInstalled()) throw new \Exception('you should install broadcasting package first');
+        if (!isBroadcastingInstalled()) throw new RuntimeException('you should install broadcasting package first');
     }
 }

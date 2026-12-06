@@ -71,7 +71,7 @@ class NotificationMakeCommand extends GeneratorModuleCommand
      */
     protected function replacements(): array
     {
-        $view = $this->getModuleInput()."::".$this->viewPath('notification');
+        $view = $this->getLowerNameModule()."::".$this->viewPath('notification');
 
         return [
             '{{ view }}' => $view,

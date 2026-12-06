@@ -2,6 +2,7 @@
 
 namespace Teksite\Module\Console\Make;
 
+use Exception;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
 
@@ -33,7 +34,7 @@ class TraitMakeCommand extends GeneratorModuleCommand
      * Get the stub file for the generator.
      *
      * @return string
-     * @throws \Exception
+     * @throws Exception
      */
     protected function getStub(): string
     {
@@ -43,9 +44,9 @@ class TraitMakeCommand extends GeneratorModuleCommand
     protected function path(): string
     {
         return match (true) {
-            is_dir(module_path($this->getModuleInput(), 'Concerns')) => 'app/Concerns',
-            is_dir(module_path($this->getModuleInput(), 'Traits'))   => 'app/Traits',
-            default                                                  => 'app/Traits',
+            is_dir($this->module_path($this->getModuleInput(), 'app/Concerns', true)) => 'app/Concerns',
+            is_dir($this->module_path($this->getModuleInput(), 'app/Traits', true))   => 'app/Traits',
+            default                                                                   => 'app/Traits',
         };
     }
 
