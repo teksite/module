@@ -3,6 +3,7 @@
 namespace Teksite\Module\Console\Make;
 
 use Illuminate\Contracts\Console\PromptsForMissingInput;
+use InvalidArgumentException;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -61,11 +62,27 @@ class ListenerMakeCommand extends GeneratorModuleCommand implements PromptsForMi
      * set replacements
      *
      * @return array [string $searchable , string $replace ]
+     * @throws InvalidArgumentException
+     * @throws \Exception
      */
     protected function replacements(): array
     {
+        $event = trim(str_replace('/', '\\', (string)$this->option('event')));
+
+        if ($event !== '' && preg_match('/^[A-Za-z0-9_\\\\]+$/', $event) !== 1) {
+            throw new InvalidArgumentException('The --event option may only contain letters, digits, "_" and namespace separators.');
+        }
+
+        if ($event === '') return ['{{ event }}' => '', '{{ eventNamespace }}' => ''];
+
+
+        $qualified = str_contains($event, '\\')
+            ? ltrim($event, '\\')
+            : $this->module_namespace($this->getModuleInput()).'\\App\\Events\\'.$event;
+
         return [
-            '{{ event }}' => $this->option('event'),
+            '{{ event }}'          => class_basename($qualified),
+            '{{ eventNamespace }}' => $qualified,
         ];
     }
 
@@ -90,7 +107,7 @@ class ListenerMakeCommand extends GeneratorModuleCommand implements PromptsForMi
      * @param OutputInterface $output
      * @return void
      */
-    protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output,): void
+    protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output): void
     {
         if ($this->isReservedName($this->getNameInput()) || $this->didReceiveOptions($input)) return;
 
