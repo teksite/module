@@ -23,7 +23,7 @@ trait ReplaceStubGeneratorTrait
     {
         if ($this->possibleEventsCache !== null) return $this->possibleEventsCache;
 
-        $eventPath = $this->module_path($this->getModuleInput(), 'app/Events');
+        $eventPath = $this->module_path($this->getModuleInput(), 'app/Events', true);
 
         if (!is_dir($eventPath)) {
             $this->possibleEventsCache = [];
@@ -31,7 +31,7 @@ trait ReplaceStubGeneratorTrait
         }
 
         $this->possibleEventsCache = (new Collection(Finder::create()->files()->depth(0)->in($eventPath)))
-            ->map(fn($file,) => $file->getBasename('.php'))
+            ->map(fn($file) => $file->getBasename('.php'))
             ->sort()
             ->values()
             ->all();
@@ -46,7 +46,7 @@ trait ReplaceStubGeneratorTrait
     {
         if ($this->availableModelsCache !== null) return $this->availableModelsCache;
 
-        $modelPath = $this->module_path($this->getModuleInput(), 'App\\Models');
+        $modelPath = $this->module_path($this->getModuleInput(), 'app/Models', true);
 
         if (!is_dir($modelPath)) {
             $this->availableModelsCache = [];
@@ -54,7 +54,7 @@ trait ReplaceStubGeneratorTrait
         }
 
         $this->availableModelsCache = (new Collection(Finder::create()->files()->depth(0)->in($modelPath)))
-            ->map(fn($file,) => $file->getBasename('.php'))
+            ->map(fn($file) => $file->getBasename('.php'))
             ->sort()
             ->values()
             ->all();
@@ -66,8 +66,12 @@ trait ReplaceStubGeneratorTrait
     /**
      * Qualify model class name.
      */
-    protected function qualifyModel(string $class, ?string $term = null, bool $check = false,): ?string
+    protected function qualifyModel(string $class, ?string $term = null, bool $check = false): ?string
     {
+        if (preg_match('/^[A-Za-z0-9_\\\\\/]+$/', $class) !== 1) {
+            throw new \InvalidArgumentException('The model name may only contain letters, digits, "_" and namespace separators.');
+        }
+
         $cacheKey = "{$class}|{$term}|{$check}";
 
         if (isset($this->modelCache[$cacheKey])) return $this->modelCache[$cacheKey];
@@ -85,7 +89,8 @@ trait ReplaceStubGeneratorTrait
             if ($answer === 'n') throw new \RuntimeException('Aborted: the related model class does not exist.');
 
             if ($answer === 'm') {
-                $this->call('model:make-model', ["name" => $this->filename, 'module' => $this->getModuleInput()]);
+                // The registered command name is "module:make-model".
+                $this->call('module:make-model', ["name" => $this->filename, 'module' => $this->getModuleInput()]);
                 $modelNamespace = module_namespace($this->getModuleInput())."\\App\\Models\\".$this->filename;
             }
         }
@@ -97,7 +102,7 @@ trait ReplaceStubGeneratorTrait
     /**
      * Guess the model name.
      */
-    protected function guessModel(string $name, ?string $term = null,): string
+    protected function guessModel(string $name, ?string $term = null): string
     {
         $model = $this->extractModelName($name, $term);
         $model = normalizeSlashNamespace($model);
@@ -108,7 +113,7 @@ trait ReplaceStubGeneratorTrait
     /**
      * Extract model name from input.
      */
-    private function extractModelName(string $name, ?string $term = null,): string
+    private function extractModelName(string $name, ?string $term = null): string
     {
         if ($term && str_ends_with($name, $term)) return substr($name, 0, -strlen($term));
 
@@ -121,32 +126,25 @@ trait ReplaceStubGeneratorTrait
      *
      * @throws \Exception
      */
-    private function applyModelNamespace(string $model,): string
+    private function applyModelNamespace(string $model): string
     {
         $stewardNamespace = steward_namespace();
         $rootStewardPattern = $stewardNamespace.'\\App\\Models\\';
         $stewardBasePattern = 'Steward\\App\\Models\\';
-        $modulesAppModelsPattern = '/^([^\\\\s]+)\\\\App\\\\Modules\\\\(.+)$/';
+        $modulesAppModelsPattern = '/^([^\\\\]+)\\\\App\\\\Modules\\\\(.+)$/';
 
         if (Str::startsWith($model, $rootStewardPattern)) return $model;
-
 
         if (Str::startsWith($model, $stewardBasePattern)) {
             $model = Str::replaceFirst($stewardBasePattern, '', $model);
             return 'Lareon\\'.$model;
         }
 
-        if (preg_match('/^Lareon\\\\Modules\\\\([^\\\\s]+)\\\\App\\\\Modules\\\\(.+)$/', $model)) {
-            return $model;
-        }
+        if (preg_match('/^Lareon\\\\Modules\\\\([^\\\\]+)\\\\App\\\\Modules\\\\(.+)$/', $model)) return $model;
 
-        if (preg_match($modulesAppModelsPattern, $model)) {
-            return 'Lareon\\Modules\\'.$model;
-        }
+        if (preg_match($modulesAppModelsPattern, $model)) return 'Lareon\\Modules\\'.$model;
 
-        if (Str::startsWith($model, 'App\\Models\\')) {
-            return $model;
-        }
+        if (Str::startsWith($model, 'App\\Models\\')) return $model;
 
         return $this->module_namespace($this->getModuleInput()).'\\App\\Models\\'.$model;
     }
@@ -154,7 +152,7 @@ trait ReplaceStubGeneratorTrait
     /**
      * Get model replacements array.
      */
-    protected function modelNameReplaces(?string $term = null, bool $check = false,): array
+    protected function modelNameReplaces(?string $term = null, bool $check = false): array
     {
         [$modelNamespace, $model] = $this->getModel($term, $check);
         $modelVariable = lcfirst($model);
@@ -172,7 +170,7 @@ trait ReplaceStubGeneratorTrait
     /**
      * Get model information.
      */
-    protected function getModel(?string $term = null, bool $check = false,): array
+    protected function getModel(?string $term = null, bool $check = false): array
     {
         $modelNamespace = $this->qualifyModel($this->option('model'), $term, $check);
         $model = class_basename($modelNamespace);
