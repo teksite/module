@@ -1,125 +1,197 @@
 # Modular Laravel Package
 
-A comprehensive Laravel package that brings modularity to your applications. It allows you to organize your code into reusable, self-contained modules — each with its own controllers, models, views, and service providers. The package provides Artisan commands similar to Laravel's native ones, prefixed with `module:` for easy module management.
+A Laravel package that brings modularity to your applications. It lets you organise your code into self-contained modules — each with its own controllers, models, views, routes, migrations, config, translations and service providers. The Artisan commands mirror Laravel's native ones, prefixed with `module:`.
 
 ## Table of Contents
 
 - [About](#about)
-- [Author](#author)
-- [Contact](#contact)
 - [Installation](#installation)
 - [Usage](#usage)
-    - [Creating a Module](#creating-a-module)
-    - [Module Commands](#module-commands)
-    - [Changing Module Priority](#changing-module-priority)
-    - [Integration with Lareon](#integration-with-lareon)
+    - [Creating a module](#creating-a-module)
+    - [Module commands](#module-commands)
+    - [Module lifecycle](#module-lifecycle)
+    - [Dependencies between modules](#dependencies-between-modules)
+    - [Load order](#load-order)
+    - [Module type: self or steward](#module-type-self-or-steward)
+- [Performance and deployment](#performance-and-deployment)
+    - [Compiled manifest](#compiled-manifest)
+    - [Autoloading modules](#autoloading-modules)
+- [Customising](#customising)
+- [Testing](#testing)
 - [Credits](#credits)
 - [License](#license)
-- [Support](#support)
 
 ## About
 
-The **Modular Laravel Package** (`teksite/module`) enables full modularity in Laravel applications. Modules are stored in the `Lareon/Modules` directory, each replicating a mini Laravel structure. The package mirrors native Laravel Artisan commands but prefixes them with `module:` to avoid conflicts.
+`teksite/module` stores modules in `lareon/modules`, each one a small Laravel-like application. From version 3 on the package includes the former `teksite/lareon`: **Steward** is an optional module that loads part of the resources (for example routes) of the modules that are not fully independent.
 
-> **Note:** From version 3 onward, this package is merged with `teksite/lareon`. Both functionalities are now provided in a single package.
-
-## Author
-
-**Sina Zangiband**
-
-## Contact
-
-- Website: [teksite.net](https://teksite.net) , [laratek.ir](https://laratek.ir) , [laratek.net](https://laratek.net)
-- Email: [sina.zangiband@gmail.com](mailto:sina.zangiband@gmail.com)
-
-## Contact
-- Website: [teksite.net](https://teksite.net) ,  [laratek.ir](https://laratek.ir) ,  [laratek.net](https://laratek.net)
-- Email: [sina.zangiband@gmail.com](mailto:sina.zangiband@gmail.com)
+- **self** modules are fully independent: they register and control all of their own resources.
+- **steward** modules are managed by Steward.
 
 ## Installation
 
 ### Compatibility
 
 | Laravel Version | Package Version |
-|----------------|------------------|
-| 11.x           | ^1.0             |
-| 12.x           | ^2.0             |
-| 13.x           | ^3.0             |
+|-----------------|-----------------|
+| 11.x            | ^1.0 or ^4.0    |
+| 12.x            | ^2.0 or ^4.0    |
+| 13.x            | ^3.0 or ^4.0    |
+
+Version 4 supports PHP 8.2+ and Laravel 11, 12 and 13 in one release.
 
 ### Step 1: Install via Composer
 
-Run the following command:
+```bash
+composer require teksite/module
+```
+
+The package registers itself through Laravel's package discovery.
+
+### Step 2: Publish the configuration (optional)
 
 ```bash
-  composer require teksite/module
+php artisan vendor:publish --provider="Teksite\Module\ModuleServiceProvider"
 ```
 
-#### Note on `wikimedia/composer-merge-plugin`
+Available tags: `modules` (everything), `modules-config`, `module-hq`, `modules-stubs`.
 
-If prompted with:
+- `modules.php` – general behaviour of the package
+- `module-hq.php` – routes and broadcast channels of the modules managed by Steward
 
+### Step 3: Install Steward (optional but recommended)
+
+```bash
+php artisan module:steward
 ```
-Do you trust "wikimedia/composer-merge-plugin" to execute code and wish to enable it now?
+
+Without Steward every module has to manage itself.
+
+### Step 4: Autoloading
+
+By default (`modules.autoload.mode` = `auto`) nothing else is needed: the package resolves module classes itself when Composer does not know them. See [Autoloading modules](#autoloading-modules) for the faster production setup.
+
+## Usage
+
+### Creating a module
+
+```bash
+php artisan module:make Example
+php artisan module:make Example --steward   # managed by Steward
 ```
 
-Press `y` and Enter. This plugin is required to merge `composer.json` files from modules.
+Module names contain letters only and cannot be `Steward` or `Lareon` (in any letter case).
 
-#### Note on wikimedia/composer-merge-plugin
-If prompted with: `Do you trust "wikimedia/composer-merge-plugin" to execute code and wish to enable it now? (writes "allow-plugins" to composer.json) [y,n,d,?]`
-Press `y` and Enter. This plugin is required to merge `composer.json` files from modules.
+### Module commands
 
+Generator commands take the name of the file first and the module second:
 
-### Step 2: Register the Service Provider
+```bash
+php artisan module:make-controller ExampleController ExampleModule --resource
+php artisan module:make-model ExampleModel ExampleModule -a
+php artisan module:make-middleware ExampleMiddleware ExampleModule
+```
 
-**Note:** For Laravel 5.5 and above, auto-discovery handles this automatically. The following step is optional for newer versions.
+Use `Steward` as the module name to create files inside Steward. A name may contain sub-directories (`Admin/UserController`); `..`, absolute paths and names that are not valid PHP identifiers are rejected.
 
-#### Laravel 10 and above
+Migration commands work per module (or for all enabled modules):
 
-Add the provider to `bootstrap/providers.php`:
+```bash
+php artisan module:migrate [--module=Blog]
+php artisan module:migrate-rollback --step=1
+php artisan module:migrate-reset
+php artisan module:migrate-refresh --seed
+php artisan module:migrate-fresh --seed      # drops ALL tables of the connection
+php artisan module:db-seed
+```
+
+- Without `--module`, every **enabled** module is processed; with `--module` any registered module is accepted.
+- `--force` only skips the production confirmation. Use `--continue-on-error` to go on with the next module after a failure.
+
+### Module lifecycle
+
+```bash
+php artisan module:scan                  # register modules that exist on disk but not in the registry
+php artisan module:disable Blog
+php artisan module:enable Blog
+php artisan module:delete Blog [--rollback] [--all]   # --all skips the confirmation prompt
+php artisan module:destroy:steward
+```
+
+`module:scan` never executes the code of a module: it reads the provider file statically. The provider must extend one of the base providers or declare `protected string $type = 'self'|'steward';`.
+
+The registry lives in `bootstrap/modules.php`:
 
 ```php
-<?php
-
 return [
-    // ...
-    Teksite\Module\ModuleServiceProvider::class,
+    'Blog' => [
+        'provider' => 'Lareon\\Modules\\Blog\\App\\Providers\\BlogServiceProvider',
+        'active'   => true,
+        'type'     => 'self',
+    ],
 ];
 ```
 
-#### Laravel 5.x and Earlier
+Registry writes are atomic. The package dispatches `ModuleRegistered`, `ModuleUnregistered`, `ModuleEnabled` and `ModuleDisabled` (namespace `Teksite\Module\Events`) after a change is saved.
 
-Add the provider to `config/app.php` under `providers`:
+### Dependencies between modules
+
+Declare them in the module's `info.json`:
+
+```json
+{
+    "requires": ["Blog"]
+}
+```
+
+- A module cannot be enabled while a module it requires is disabled or missing.
+- A module cannot be disabled or deleted while an enabled module requires it.
+- Modules are written to the registry (and registered at boot) with their dependencies first.
+- `php artisan module:cache` reports missing and circular dependencies.
+
+### Load order
+
+The order of `bootstrap/modules.php` is the load order. The package keeps it dependency-sorted when it writes the file; independent modules keep their relative position, so you can still move a module up or down by hand (then run `php artisan module:clear`).
+
+### Module type: self or steward
+
+To switch a module between self-managed and steward-managed change the `type` in `bootstrap/modules.php` **and** the `$type` property of `{ModuleName}ServiceProvider`:
 
 ```php
-'providers' => [
-    // ...
-    Teksite\Module\ModuleServiceProvider::class,
-],
+protected string $type = 'steward'; // or 'self'
 ```
 
-### Step 3: Publish Configuration (Optional)
+## Performance and deployment
 
-Publish the configuration files for customization:
+### Compiled manifest
 
 ```bash
-  php artisan vendor:publish --provider="Teksite\Module\ModuleServiceProvider"
+php artisan module:cache     # also run by "php artisan optimize"
+php artisan module:clear     # also run by "php artisan optimize:clear"
 ```
-The package publishes two config files:
 
-- `modules.php` – general package behavior
-- `module-hq.php` – control over modules managed by Steward (e.g., routing)
+`module:cache` validates every registry entry and manifest, checks dependencies, sorts the modules and writes `bootstrap/cache/modules.php` (path: `modules.cache_file`). With it, a request reads one file instead of inspecting modules; it also stores each module's PSR-4 map and config file list, so config files are not scanned on every request.
 
-Both are accessible via `config('modules')`.
+Every change made through the package or its commands deletes the manifest automatically. Adding a config file to a module does not: run `module:cache` again (or `module:clear`) so the stored config file list is refreshed. After editing `bootstrap/modules.php` or an `info.json` by hand run `module:clear` (or `module:cache` again). `module:cache` follows the same rules as `config:cache`: run it on deploy.
 
-### Step 4: Update `composer.json`
+### Autoloading modules
 
-To enable autoloading of modules and the Steward provider, add the following to your `composer.json`:
+`modules.autoload.mode`:
+
+| Mode       | Behaviour |
+|------------|-----------|
+| `auto`     | Composer first; a built-in PSR-4 loader answers only for classes Composer does not know. A new module works without `composer dump-autoload`. (default) |
+| `runtime`  | The built-in PSR-4 loader first. |
+| `composer` | Composer only, through `wikimedia/composer-merge-plugin`. |
+
+For the fastest production setup use `composer` mode with an optimised classmap:
+
+```bash
+composer require wikimedia/composer-merge-plugin
+```
 
 ```json
 "extra": {
-    "laravel": {
-        "dont-discover": []
-    },
     "merge-plugin": {
         "include": [
             "lareon/steward/composer.json",
@@ -129,149 +201,31 @@ To enable autoloading of modules and the Steward provider, add the following to 
 }
 ```
 
-### Step 5: Clear Cache
+```bash
+composer dump-autoload -o
+```
 
-Run the following commands to clear cached data:
+During development keep `auto`.
+
+To measure the effect, time the boot of your application (for example with `hyperfine 'php artisan about'` or Telescope/Debugbar timings) with and without `module:cache`.
+
+## Customising
+
+- **Stubs:** publish them with `php artisan vendor:publish --tag=modules-stubs` into `stubs/modules/make` and `stubs/modules/module`. A file there overrides the package stub with the same relative path; stubs you do not copy keep using the package version.
+- **Config of a module:** a module's `config/*.php` files are merged into the application config (`config.php` becomes `config('blog')`, `config/settings.php` becomes `config('blog.settings')`). Values defined by the application — for example in a published `config/blog.php` — win over the module's defaults.
+- **Views and translations:** override them the Laravel way: `resources/views/vendor/{module}` and `lang/vendor/{module}`.
+- **Replacing components:** the registry is bound to `Teksite\Module\Contract\ModuleRepository`.
+
+## Testing
 
 ```bash
-  php artisan cache:clear
-  php artisan config:clear
+composer install
+composer test        # PHPUnit on Orchestra Testbench
+composer analyse     # Larastan
+composer lint-check  # Pint
 ```
 
-### Step 6: Refresh Autoloader
-
-Run Composer's autoload dump:
-
-```bash
-  composer dump-autoload
-```
-
-### Step 7: Install Steward (Optional but Recommended)
-
-To install Steward, run:
-
-```bash
-php artisan module:steward
-```
-
-If Steward is not installed, each module must be managed independently.
-
-## Usage
-
-### Creating a Module
-
-Generate a new module with a structure similar to Laravel:
-
-```bash
-  php artisan module:make Example
-```
-
-Or create a module managed by Steward:
-
-```bash
-  php artisan module:make Example --steward
-```
-
-- By default, modules are created in `lareon/Modules/{Example}`.
-- The `--steward` flag indicates that the module should be managed by Steward (registration of views, configs, routes, etc. are in control of Steward).
-
-### Module Commands
-
-All module‑specific Artisan commands are prefixed with `module:`.
-
-#### Examples
-
-- Create a controller:
-
-```bash
-  php artisan module:make-controller ExampleController ExampleModule --resource
-```
-
-- Create a model:
-
-```bash
-  php artisan module:make-model ExampleModel -a ExampleModule
-```
-
-- Create a middleware:
-
-```bash
-  php artisan module:make-middleware ExampleMiddleware ExampleModule
-```
-
-- And other laravel command.
-
-
-> **Note:** Replace `ExampleModule` with your actual module name. To create files inside Steward (instead of a module), use `Steward` as the module name.
-
-### Changing Module Priority
-
-To adjust the loading order of modules, edit the `bootstrap/modules.php` file. Reorder the array to prioritize specific modules:
-
-```php
-<?php
-
-return [
-    'Blog' => [
-        'provider' => 'Lareon\\Modules\\Blog\\App\\Providers\\BlogServiceProvider',
-        'active'   => true,
-        'type'     => 'lareon',
-    ],
-    'Page' => [
-        'provider' => 'Lareon\\Modules\\Page\\App\\Providers\\PageServiceProvider',
-        'active'   => true,
-        'type'     => 'self',
-    ],
-];
-```
-
-### Change Mode
-
-To switch an existing module between **steward‑controlled** (`steward`) and **self‑managed** (`self`), update the `type` in `bootstrap/modules.php`:
-
-```php
-'Example' => [
-    'provider' => 'Lareon\\Modules\\Example\\App\\Providers\\ExampleServiceProvider',
-    'active'   => true,
-    'type'     => 'steward', // change to 'self' for self‑managed or steward to managed by Steward
-],
-```
-and update the `$type` property in `{ModuleName}ServiceProvider`:
-
-```php
-/**
- * Module type (self|steward)
- *
- * @var string
- */
-protected string $type = "steward"; // change to 'self' for self‑managed or steward to managed by Steward
-```
-
-### Integration with Lareon
-
-This package is now merged with [teksite/lareon](https://github.com/teksite/lareon). The main difference in naming is `steward` instead of previous terms like `cms`.
-
-To switch an existing module between steward-controlled (`steward`) and self-managed (`self`), update the `type` in `bootstrap/modules.php`:
-```php
-'Example' => [
-    'provider' => 'Lareon\\Modules\\Example\\App\\Providers\\ExampleServiceProvider',
-    'active' => true,
-    'type' => 'steward', // or 'self'
-],
-```
-and update {ModuleName}ServiceProvider
-```php
-
-    /**
-     * Module type (self|steward)
-     *
-     * @var string
-     */
-    protected string $type = "steward"; //self to managed by the module itself or steward to manage by Steward
-
-```
-
-> **Warning:** Changing between these two modes generally does not cause issues, provided you do not override internal methods.
+The GitHub Actions workflow runs the suite on PHP 8.2–8.4 with Laravel 11, 12 and 13.
 
 ## Credits
 
@@ -279,14 +233,4 @@ and update {ModuleName}ServiceProvider
 
 ## License
 
-This package is open‑sourced under the [MIT License](LICENSE.md).
-
-## Support
-
-For questions, issues, or feature requests, please reach out via:
-
-- **Website**: [teksite.net](https://teksite.net)
-- **Email**: [sina.zangiband@gmail.com](mailto:sina.zangiband@gmail.com)
-- **GitHub Issues**: [teksite/module](https://github.com/teksite/module)
-
-Contributions are welcome! Feel free to submit a pull request or open an issue on GitHub.
+This package is open-sourced under the [MIT License](LICENSE.md).
