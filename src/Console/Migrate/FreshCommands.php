@@ -29,41 +29,53 @@ class FreshCommands extends BasicMigrator implements MigrationContract
      */
     protected function handler(array $modules): int
     {
-
         $this->resetStats();
 
         $database = $this->getDatabaseConnection();
 
         $this->components->warn('db:wipe drops ALL tables of the "'.$database.'" connection, not only the tables of the selected modules.');
 
-        $this->migrator->usingConnection($database, function () use ($database) {
-            try {
-                $repositoryExists = $this->migrator->repositoryExists();
-                $this->successCount++;
-            } catch (Throwable $e) {
-                Log::error($e);
-                $this->failureCount++;
-                $repositoryExists = false;
-            }
+        $previous = config('cache.default');
 
-            if ($repositoryExists) $this->wipeDB($database);
-        });
+        try {
+            $this->swapCacheStore('array');
+
+            $this->migrator->usingConnection($database, function () use ($database) {
+                try {
+                    $repositoryExists = $this->migrator->repositoryExists();
+                    $this->successCount++;
+                } catch (Throwable $e) {
+                    Log::error($e);
+                    $this->failureCount++;
+                    $repositoryExists = false;
+                }
+
+                if ($repositoryExists) $this->wipeDB($database);
+            });
+
 
         $this->ensureMigrationTableExists($database);
 
         $this->migrateModules($database, $modules);
 
         $this->seeding($database, $modules);
-
+        } finally {
+            $this->swapCacheStore($previous);
+        }
         $this->showSummary('fresh');
-
         return $this->failureCount === 0 ? CommandAlias::SUCCESS : CommandAlias::FAILURE;
     }
 
-    /**
-     * @param string $database
-     * @return void
-     */
+    private function swapCacheStore(string $store): void
+    {
+        config(['cache.default' => $store]);
+
+        $cache = app('cache');
+        foreach (array_keys(config('cache.stores', [])) as $name) {
+            $cache->purge($name);
+        }
+    }
+
     public function wipeDB(string $database): void
     {
         $this->line("<fg=cyan;options=bold> dropping tables</>");
@@ -85,8 +97,7 @@ class FreshCommands extends BasicMigrator implements MigrationContract
     }
 
     /**
-     * @param string $database
-     * @param array  $modules
+     * @param list<string> $modules
      */
     public function migrateModules(string $database, array $modules = []): void
     {
