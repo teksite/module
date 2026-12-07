@@ -213,11 +213,11 @@ class ModuleServiceProvider extends ServiceProvider
 
             /* Module -> Migration and Seeds */
             MigrateCommands::class,
-            //            ResetCommands::class,
-            //            RollbackCommands::class,
-            //            SeedCommand::class,
-            //            FreshCommands::class,
-            //            RefreshCommands::class,
+            ResetCommands::class,
+            RollbackCommands::class,
+            SeedCommand::class,
+            FreshCommands::class,
+            RefreshCommands::class,
 
             /* Module -> Generator and lifecycle commands */
             ModuleMakeCommand::class,
