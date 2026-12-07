@@ -49,7 +49,6 @@ class RollbackCommands extends BasicMigrator
             $this->components->twoColumnDetail($module, '<fg=yellow>No migration path found</>');
 
             $this->addFailureItem($module);
-
             return;
         }
 
@@ -57,7 +56,6 @@ class RollbackCommands extends BasicMigrator
             $this->components->twoColumnDetail($module, '<fg=yellow>No executed migrations found</>');
 
             $this->addSuccessItem($module);
-
             return;
         }
 
@@ -65,7 +63,6 @@ class RollbackCommands extends BasicMigrator
 
         try {
             $this->rollback([$migrationPath], $step);
-
             $this->addSuccessItem($module);
         } catch (Throwable $e) {
             $this->addFailureItem($module);
