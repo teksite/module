@@ -10,6 +10,7 @@ use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Symfony\Component\Console\Command\Command as CommandAlias;
 use Throwable;
@@ -293,9 +294,9 @@ abstract class BasicMigrator extends Command implements Isolatable
             $this->addFailureItem($module);
             return false;
         }
-
+        $relativePath = Str::after($migrationPath, base_path() . DIRECTORY_SEPARATOR);
         try {
-            $this->components->twoColumnDetail("<fg=cyan;options=bold>{$module}</>", "$migrationPath");
+            $this->components->twoColumnDetail("<fg=cyan;options=bold>{$module}</>", $relativePath);
 
             $time = $this->measureExecutionTime(function () use ($operationCallback, $module, $migrationPath, $options) {
                 $operationCallback($module, $migrationPath, $options);

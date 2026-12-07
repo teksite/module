@@ -40,17 +40,16 @@ class MigrateCommands extends BasicMigrator
         $this->ensureMigrationTableExists($database);
 
         foreach ($modules as $module) {
-            $this->processModuleOperation($module, 'migration', $options, function ($module, $path, $opts) {
+            $this->processModuleOperation($module, 'migration', $options, function ($module, $path, $opts,) {
                 $this->executeMigration($path, $opts);
             });
         }
 
         $this->showSummary('migration');
         return $this->failureCount === 0 ? Command::SUCCESS : Command::FAILURE;
-
     }
 
-    private function executeMigration(string $migrationPath, array $options): void
+    private function executeMigration(string $migrationPath, array $options,): void
     {
         $beforeMigrations = $this->getRanMigrationsForPath($migrationPath);
 
@@ -66,6 +65,7 @@ class MigrateCommands extends BasicMigrator
 
         if (!empty($newMigrations)) {
             foreach ($newMigrations as $migration) {
+                $migrationPath = base_path($migrationPath);
                 $this->components->twoColumnDetail("<fg=gray> └─".$migration."</>", "<fg=green>✓ migrated</>");
             }
         } else {

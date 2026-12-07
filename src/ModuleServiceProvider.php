@@ -212,7 +212,7 @@ class ModuleServiceProvider extends ServiceProvider
             TrashControllerMakeCommand::class,
 
             /* Module -> Migration and Seeds */
-            //            MigrateCommands::class,
+            MigrateCommands::class,
             //            ResetCommands::class,
             //            RollbackCommands::class,
             //            SeedCommand::class,
