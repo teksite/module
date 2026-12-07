@@ -2,7 +2,6 @@
 
 namespace Teksite\Module\Console\Migrate;
 
-use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
@@ -14,7 +13,6 @@ use Throwable;
 
 class SeedCommand extends BasicMigrator implements MigrationContract
 {
-
     protected $name = 'module:db-seed';
 
     protected $description = 'Seed database records for specific modules or all modules';
@@ -40,7 +38,6 @@ class SeedCommand extends BasicMigrator implements MigrationContract
     /**
      * Seed a single module
      *
-     * @throws Exception
      * @throws Throwable
      */
     private function seedModule(string $module): void
@@ -57,7 +54,7 @@ class SeedCommand extends BasicMigrator implements MigrationContract
 
         try {
             $this->line("<fg=cyan;options=bold> $module</>");
-            $time = $this->showTimedDetail(
+            $this->showTimedDetail(
                 "<fg=gray> └─$seederClass</>",
                 function () use ($seederClass, $database) {
                     $this->executeSeeder($seederClass, $database);
@@ -79,9 +76,9 @@ class SeedCommand extends BasicMigrator implements MigrationContract
     /**
      * Get the fully qualified seeder class name for a module
      *
-     * @throws Exception
+     * @throws \Exception
      */
-    private function getSeederClass(string $module,): ?string
+    private function getSeederClass(string $module): ?string
     {
         $seederClass = moduleNamespace($module)."\\Database\\Seeders\\{$module}DatabaseSeeder";
 
@@ -89,11 +86,9 @@ class SeedCommand extends BasicMigrator implements MigrationContract
     }
 
     /**
-     * Execute the seeder
-     *
      * @throws BindingResolutionException
      */
-    private function executeSeeder(string $seederClass, string $database,): void
+    private function executeSeeder(string $seederClass, string $database): void
     {
         $seeder = $this->laravel->make($seederClass);
 
@@ -101,14 +96,12 @@ class SeedCommand extends BasicMigrator implements MigrationContract
 
         if (method_exists($seeder, 'setCommand')) $seeder->setCommand($this);
 
-
         $this->usingDatabase($database, function () use ($seeder) {
             Model::unguarded(function () use ($seeder) {
                 $seeder->__invoke();
             });
         });
     }
-
 
     protected function getOptions(): array
     {
