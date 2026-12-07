@@ -4,13 +4,13 @@ namespace Teksite\Module\Console\Migrate;
 
 use Exception;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command as CommandAlias;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\BasicMigrator;
 
 class RefreshCommands extends BasicMigrator
 {
-
     protected $name = 'module:migrate-refresh';
 
     protected $description = 'Reset and re-run all migrations for a specific module or all modules';
@@ -36,7 +36,7 @@ class RefreshCommands extends BasicMigrator
                 '--continue-on-error' => $continue,
             ]));
 
-            if ($resetResult !== CommandAlias::SUCCESS) throw new Exception('reset failed');
+            if ($resetResult !== CommandAlias::SUCCESS) throw new RuntimeException('reset failed');
 
             $this->components->info('✓ Reset completed successfully.');
 
@@ -47,12 +47,11 @@ class RefreshCommands extends BasicMigrator
                 '--continue-on-error' => $continue,
             ]));
 
-            if ($migrateResult !== CommandAlias::SUCCESS) throw new Exception('migration failed');
+            if ($migrateResult !== CommandAlias::SUCCESS) throw new RuntimeException('migration failed');
 
             $this->successCount++;
 
         } catch (\Throwable $e) {
-
             $this->failureCount++;
             Log::error($e);
 
@@ -72,10 +71,10 @@ class RefreshCommands extends BasicMigrator
                     '--continue-on-error' => $continue,
                 ]));
 
-                if ($seedingResult !== CommandAlias::SUCCESS) throw new Exception('seeding failed');
+                if ($seedingResult !== CommandAlias::SUCCESS) throw new RuntimeException('seeding failed');
                 $this->successCount++;
 
-            } catch (Exception $e) {
+            } catch (\Throwable $e) {
                 $this->failureCount++;
                 Log::error($e);
                 $this->components->error('✗ seeding failed: '.$e->getMessage());
