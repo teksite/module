@@ -107,7 +107,7 @@ Publish the configuration files for customization:
 The package publishes two config files:
 
 - `modules.php` – general package behavior
-- `modules-hq.php` – control over modules managed by Steward (e.g., routing)
+- `module-hq.php` – control over modules managed by Steward (e.g., routing)
 
 Both are accessible via `config('modules')`.
 

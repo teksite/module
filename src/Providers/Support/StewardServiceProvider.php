@@ -41,6 +41,8 @@ class StewardServiceProvider extends ServiceProvider
 
     /**
      * Register the service providers and merge the steward config.
+     *
+     * @throws \Exception
      */
     public function register(): void
     {
@@ -52,6 +54,9 @@ class StewardServiceProvider extends ServiceProvider
     }
 
 
+    /**
+     * @throws \Exception
+     */
     public function boot(): void
     {
         $this->bootCommands();

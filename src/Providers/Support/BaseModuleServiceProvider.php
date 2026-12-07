@@ -50,6 +50,8 @@ class BaseModuleServiceProvider extends ServiceProvider
     /**
      * Register the service providers and merge the config of a standalone module.
      * Merging happens here (not in boot) so other providers can already read it.
+     *
+     * @throws Exception
      */
     public function register(): void
     {

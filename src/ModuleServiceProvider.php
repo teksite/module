@@ -100,7 +100,7 @@ class ModuleServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(file_exists($configPath) ? $configPath : __DIR__.'/config/modules.php', 'modules');
 
         $hqConfigPath = config_path('module-hq.php');
-        $this->mergeConfigFrom(file_exists($hqConfigPath) ? $hqConfigPath : __DIR__.'/config/module-hq.php', 'modules.hq');
+        $this->mergeConfigFrom(file_exists($hqConfigPath) ? $hqConfigPath : __DIR__.'/config/module-hq.php', 'module-hq');
     }
 
 

@@ -24,11 +24,10 @@ class RoutesHeadquarterServiceProvider extends ServiceProvider
     {
         if (!is_steward_installed()) return;
 
-        $hq = (array) config('modules-hq', []);
+        $hq = (array) config('module-hq', []);
 
         $steward = (array) ($hq['steward'] ?? []);
         $managed = (array) ($steward['modules'] ?? $hq['modules'] ?? []);
-
 
         $this->mappingRoutes((array) ($steward['routes'] ?? []), 'steward');
         $this->mappingBroadcastChannels((array) ($steward['broadcast'] ?? []), 'steward');

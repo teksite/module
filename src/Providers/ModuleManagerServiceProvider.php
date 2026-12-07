@@ -2,12 +2,15 @@
 
 namespace Teksite\Module\Providers;
 
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\ServiceProvider;
-use Teksite\Module\Facade\Module;
 use Teksite\Module\Registry\ModuleRegistry;
 
 class ModuleManagerServiceProvider extends ServiceProvider
 {
+    /**
+     * @throws BindingResolutionException
+     */
     public function register(): void
     {
         $registry = $this->app->make(ModuleRegistry::class);
