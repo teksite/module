@@ -111,6 +111,9 @@ class ModuleDeleteCommand extends Command
 
     private function rollBackConfirmation(string $moduleName): bool
     {
+
+        if ($this->option('no-rollback')) return false;
+
         if ($this->confirmRollback === 'ya' || $this->option('rollback')) return true;
 
         if ($this->confirmRollback === 'na') return false;
@@ -212,6 +215,7 @@ class ModuleDeleteCommand extends Command
         return [
             ['all', 'a', InputOption::VALUE_NONE, 'skip the confirmation prompt for every given module'],
             ['rollback', 'r', InputOption::VALUE_NONE, 'rollback module(s)'],
+            ['no-rollback', null, InputOption::VALUE_NONE, 'skip migration rollback'],
         ];
     }
 

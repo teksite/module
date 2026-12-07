@@ -2,6 +2,7 @@
 
 namespace Teksite\Module\Registry;
 
+use Closure;
 use Teksite\Module\Exception\InvalidManifestException;
 use Teksite\Module\Support\AtomicFileWriter;
 
@@ -11,11 +12,11 @@ use Teksite\Module\Support\AtomicFileWriter;
  */
 final readonly class RegistryFile
 {
-    public function __construct(private string $path) {}
+    public function __construct(private string|Closure $path) {}
 
     public function path(): string
     {
-        return $this->path;
+        return $this->path instanceof Closure ? ($this->path)() : $this->path;
     }
 
     /**
@@ -25,9 +26,11 @@ final readonly class RegistryFile
      */
     public function read(): array
     {
-        if (!is_file($this->path)) return [];
+        $path = $this->path();
 
-        $data = require $this->path;
+        if (!is_file($path)) return [];
+
+        $data = require $path;
 
         if (!is_array($data)) throw InvalidManifestException::registryFile($this->path);
 
@@ -39,6 +42,6 @@ final readonly class RegistryFile
      */
     public function write(array $modules): void
     {
-        AtomicFileWriter::write($this->path, '<?php return '.humanReadableVarExport($modules, true).';'.PHP_EOL);
+        AtomicFileWriter::write($this->path(), '<?php return '.humanReadableVarExport($modules, true).';'.PHP_EOL);
     }
 }

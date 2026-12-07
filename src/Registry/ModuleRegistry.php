@@ -103,7 +103,7 @@ final class ModuleRegistry implements ModuleRepository
      * @return array<string, mixed> the compiled manifest
      *
      * @throws InvalidManifestException
-     * @throws ModuleDependencyException
+     * @throws ModuleDependencyException|Exception
      */
     public function compile(): array
     {

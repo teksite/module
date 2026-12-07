@@ -53,7 +53,7 @@ final class ModuleCommandsTest extends TestCase
     {
         $this->artisan('module:make', ['name' => 'Blog'])->assertExitCode(0);
 
-        $this->artisan('module:delete', ['name' => ['Blog'], '--all' => true])->assertExitCode(0);
+        $this->artisan('module:delete', ['name' => ['Blog'], '--all' => true,'--no-rollback' => true,])->assertExitCode(0);
 
         self::assertDirectoryDoesNotExist(module_path('Blog'));
         self::assertFalse(module_registry()->has('Blog'));
@@ -64,7 +64,7 @@ final class ModuleCommandsTest extends TestCase
         $this->artisan('module:make', ['name' => 'Blog'])->assertExitCode(0);
         $this->artisan('module:make', ['name' => 'Page'])->assertExitCode(0);
 
-        $this->artisan('module:delete', ['name' => ['Blog', 'Page'], '--all' => true])->assertExitCode(0);
+        $this->artisan('module:delete', ['name' => ['Blog', 'Page'], '--all' => true ,'--no-rollback' => true,])->assertExitCode(0);
 
         self::assertSame([], module_registry()->all());
         self::assertSame([], (require module_bootstrap_path()));
@@ -77,7 +77,7 @@ final class ModuleCommandsTest extends TestCase
 
         $relative = '../../../../'.substr($sentinel, strlen(base_path()) + 1);
 
-        $this->artisan('module:delete', ['name' => [$relative], '--all' => true])->assertExitCode(1);
+        $this->artisan('module:delete', ['name' => [$relative], '--all' => true ,'--no-rollback' => true,])->assertExitCode(1);
 
         self::assertDirectoryExists($sentinel);
 
@@ -91,7 +91,7 @@ final class ModuleCommandsTest extends TestCase
 
         $this->writeInfo('Page', ['requires' => ['Blog']]);
 
-        $this->artisan('module:delete', ['name' => ['Blog'], '--all' => true])->assertExitCode(1);
+        $this->artisan('module:delete', ['name' => ['Blog'], '--all' => true ,'--no-rollback' => true,])->assertExitCode(1);
 
         self::assertDirectoryExists(module_path('Blog'));
         self::assertTrue(module_registry()->has('Blog'));

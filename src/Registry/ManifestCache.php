@@ -2,6 +2,7 @@
 
 namespace Teksite\Module\Registry;
 
+use Closure;
 use Teksite\Module\Support\AtomicFileWriter;
 
 /**
@@ -16,16 +17,16 @@ final class ManifestCache
 {
     public const VERSION = 1;
 
-    public function __construct(private readonly string $path) {}
+    public function __construct(private readonly string|Closure $path) {}
 
     public function path(): string
     {
-        return $this->path;
+        return $this->path instanceof Closure ? ($this->path)() : $this->path;
     }
 
     public function exists(): bool
     {
-        return is_file($this->path);
+        return is_file($this->path());
     }
 
     /**
@@ -33,9 +34,11 @@ final class ManifestCache
      */
     public function load(): ?array
     {
-        if (!is_file($this->path)) return null;
+        $path = $this->path();
 
-        $data = require $this->path;
+        if (!is_file($path)) return null;
+
+        $data = require $path;
 
         if (!is_array($data) || ($data['version'] ?? null) !== self::VERSION || !is_array($data['modules'] ?? null)) {
             return null;
@@ -49,11 +52,11 @@ final class ManifestCache
      */
     public function write(array $manifest): void
     {
-        AtomicFileWriter::write($this->path, '<?php return '.var_export($manifest, true).';'.PHP_EOL);
+        AtomicFileWriter::write($this->path(), '<?php return '.var_export($manifest, true).';'.PHP_EOL);
     }
 
     public function forget(): void
     {
-        AtomicFileWriter::delete($this->path);
+        AtomicFileWriter::delete($this->path());
     }
 }

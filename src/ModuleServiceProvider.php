@@ -110,8 +110,8 @@ class ModuleServiceProvider extends ServiceProvider
      */
     public function registerRegistry(): void
     {
-        $this->app->singleton(RegistryFile::class, static fn(): RegistryFile => new RegistryFile(module_bootstrap_path()));
-        $this->app->singleton(ManifestCache::class, static fn(): ManifestCache => new ManifestCache(module_manifest_cache_path()));
+        $this->app->singleton(RegistryFile::class,  static fn(): RegistryFile => new RegistryFile(static fn(): string => module_bootstrap_path()),);
+        $this->app->singleton(ManifestCache::class, static fn(): ManifestCache => new ManifestCache(static fn(): string => module_manifest_cache_path()),);
         $this->app->singleton(ModuleInfoReader::class);
         $this->app->singleton(DependencyResolver::class);
         $this->app->singleton(ModuleManifestCompiler::class);
