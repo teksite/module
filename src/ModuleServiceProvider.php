@@ -2,7 +2,9 @@
 
 namespace Teksite\Module;
 
+use Exception;
 use Illuminate\Support\ServiceProvider;
+use Teksite\Module\Autoload\ModuleAutoloader;
 use Teksite\Module\Console\Make\AttributeMakeCommand;
 use Teksite\Module\Console\Make\CastMakeCommand;
 use Teksite\Module\Console\Make\ChannelMakeCommand;
@@ -67,12 +69,15 @@ use Teksite\Module\Services\ModuleServices;
 
 class ModuleServiceProvider extends ServiceProvider
 {
+    /**
+     * @throws Exception
+     */
     public function register(): void
     {
         $this->registerConfig();
         $this->registerRegistry();
         $this->registerFacades();
-        //        $this->registerAutoloader();
+        $this->registerAutoloader();
         $this->registerProviders();
         $this->registerStubPath();
     }
@@ -125,7 +130,7 @@ class ModuleServiceProvider extends ServiceProvider
      * "auto" (default) adds a PSR-4 fallback consulted only when Composer
      * does not know a module class, "runtime" consults it first.
      *
-     * @throws \Exception
+     * @throws Exception
      */
     public function registerAutoloader(): void
     {
