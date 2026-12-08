@@ -69,18 +69,29 @@ return [
 
 
     /*
-    |--------------------------------------------------------------------------
-    | Livewire
-    |--------------------------------------------------------------------------
-    |
-    | Reserved for Livewire component discovery of modules and steward.
-    | NOTE: the registration of these components is not implemented by the
-    | service providers yet, the keys are kept so a later release can use them.
-    |
-    */
+   |--------------------------------------------------------------------------
+   | Livewire
+   |--------------------------------------------------------------------------
+   |
+   | The components of a module are registered under the module name:
+   | <livewire:blog::post.create />. Nothing happens when Livewire is not installed.
+   |
+   |  directory : class components, relative to the module (namespace: App\Livewire)
+   |  views     : views of class components and single/multi-file components
+   |  exclude   : directories of the class directory that hold no components
+   |  make.type : "sfc", "mfc" or "class"; null picks "sfc" on Livewire 4, "class" on Livewire 3
+   |  make.emoji: prefix single/multi-file components with the lightning emoji
+   |
+   */
     'livewire'                  => [
         'enable'    => true,
         'directory' => 'app/Livewire',
+        'views'     => 'resources/views/livewire',
+        'exclude'   => ['Forms', 'Attributes', 'Concerns', 'Traits', 'Contracts'],
+        'make'      => [
+            'type'  => null,
+            'emoji' => false,
+        ],
     ],
 
     /*
