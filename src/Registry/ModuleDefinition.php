@@ -23,6 +23,7 @@ final readonly class ModuleDefinition
         public array $requires = [],
         public array $psr4 = [],
         public ?array $configFiles = null,
+        public ?array $livewire = null,
     ) {
     }
 
@@ -52,6 +53,7 @@ final readonly class ModuleDefinition
             requires: array_values(array_filter((array) ($data['requires'] ?? []), 'is_string')),
             psr4: self::normalisePsr4((array) ($data['psr4'] ?? [])),
             configFiles: isset($data['config_files']) ? array_values(array_filter((array) $data['config_files'], 'is_string')) : null,
+            livewire: isset($data['livewire']) && is_array($data['livewire']) ? $data['livewire'] : null,
         );
     }
 
@@ -71,7 +73,6 @@ final readonly class ModuleDefinition
                 $normalised[(string) $prefix] = $directories;
             }
         }
-
         return $normalised;
     }
 
@@ -101,11 +102,12 @@ final readonly class ModuleDefinition
             'requires'     => $this->requires,
             'psr4'         => $this->psr4,
             'config_files' => $this->configFiles,
+            'livewire'     => $this->livewire,
         ];
     }
 
     public function withActive(bool $active): self
     {
-        return new self($this->name, $this->provider, $active, $this->type, $this->requires, $this->psr4, $this->configFiles);
+        return new self($this->name, $this->provider, $active, $this->type, $this->requires, $this->psr4, $this->configFiles, $this->livewire);
     }
 }
