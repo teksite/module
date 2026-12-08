@@ -1,0 +1,12 @@
+<?php
+
+namespace {{ namespace }};
+
+use Attribute;
+use Livewire\Features\SupportAttributes\Attribute as LivewireAttribute;
+
+#[Attribute]
+class {{ class }} extends LivewireAttribute
+{
+    //
+}

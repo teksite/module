@@ -1,0 +1,15 @@
+<?php
+
+namespace {{ testNamespace }};
+
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class {{ testClass }} extends TestCase
+{
+    public function test_renders_successfully(): void
+    {
+        Livewire::test({{ target }})
+            ->assertStatus(200);
+    }
+}
