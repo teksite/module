@@ -22,6 +22,10 @@ use Teksite\Module\Console\Make\InterfaceMakeCommand;
 use Teksite\Module\Console\Make\JobMakeCommand;
 use Teksite\Module\Console\Make\JobMiddlewareMakeCommand;
 use Teksite\Module\Console\Make\ListenerMakeCommand;
+use Teksite\Module\Console\Make\LivewireAttributeMakeCommand;
+use Teksite\Module\Console\Make\LivewireFormMakeCommand;
+use Teksite\Module\Console\Make\LivewireLayoutMakeCommand;
+use Teksite\Module\Console\Make\LivewireMakeCommand;
 use Teksite\Module\Console\Make\LogicMakeCommand;
 use Teksite\Module\Console\Make\MailMakeCommand;
 use Teksite\Module\Console\Make\MiddlewareMakeCommand;
@@ -110,8 +114,8 @@ class ModuleServiceProvider extends ServiceProvider
      */
     public function registerRegistry(): void
     {
-        $this->app->singleton(RegistryFile::class,  static fn(): RegistryFile => new RegistryFile(static fn(): string => module_bootstrap_path()),);
-        $this->app->singleton(ManifestCache::class, static fn(): ManifestCache => new ManifestCache(static fn(): string => module_manifest_cache_path()),);
+        $this->app->singleton(RegistryFile::class, static fn(): RegistryFile => new RegistryFile(module_bootstrap_path()));
+        $this->app->singleton(ManifestCache::class, static fn(): ManifestCache => new ManifestCache(module_manifest_cache_path()));
         $this->app->singleton(ModuleInfoReader::class);
         $this->app->singleton(DependencyResolver::class);
         $this->app->singleton(ModuleManifestCompiler::class);
@@ -137,7 +141,6 @@ class ModuleServiceProvider extends ServiceProvider
         $mode = (string)config('modules.autoload.mode', 'auto');
 
         if (!in_array($mode, ['auto', 'runtime'], true)) return;
-
 
         $registry = $this->app->make(ModuleRegistry::class);
         $loader = new ModuleAutoloader(base_path());
@@ -210,6 +213,12 @@ class ModuleServiceProvider extends ServiceProvider
             TraitMakeCommand::class,
             ViewMakeCommand::class,
             TrashControllerMakeCommand::class,
+
+            /*livewire*/
+            LivewireMakeCommand::class,
+            LivewireAttributeMakeCommand::class,
+            LivewireFormMakeCommand::class,
+            LivewireLayoutMakeCommand::class,
 
             /* Module -> Migration and Seeds */
             MigrateCommands::class,
