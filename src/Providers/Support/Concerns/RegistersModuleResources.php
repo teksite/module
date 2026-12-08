@@ -1,7 +1,6 @@
 <?php
 
 
-
 namespace Teksite\Module\Providers\Support\Concerns;
 
 use Exception;
@@ -24,7 +23,7 @@ trait RegistersModuleResources
 
     protected function registerCommandSchedules(): void
     {
-        if (!method_exists($this, 'configureSchedules'))  return;
+        if (!method_exists($this, 'configureSchedules')) return;
 
         $this->app->booted(function (): void {
             $this->configureSchedules($this->app->make(Schedule::class));
@@ -74,8 +73,58 @@ trait RegistersModuleResources
 
         $componentNamespace = moduleNamespace($module).'\\App\\View\\Components';
 
-        $this->callAfterResolving('blade.compiler', static function (BladeCompiler $blade) use ($componentNamespace, $lower): void {
+        $this->callAfterResolving('blade.compiler', static function (BladeCompiler $blade) use ($componentNamespace, $lower, $source): void {
+
             $blade->componentNamespace($componentNamespace, $lower);
+
+            $blade->anonymousComponentPath($source.DIRECTORY_SEPARATOR.'components', $lower);
+        });
+    }
+
+
+    /**
+     * Register the Livewire components of a module under its name:
+     * <livewire:blog::post.create />.
+     *
+     * Livewire 4 gets a real namespace (addNamespace), which also serves
+     * single-file and multi-file components. Livewire 3 has no namespaces, so
+     * every class component is registered as "<module>::<name>". The work is
+     * deferred until Livewire is resolved, so nothing happens (and nothing is
+     * scanned) when Livewire is not installed.
+     *
+     * @throws Exception
+     */
+    protected function loadModuleLivewire(string $module, string $lower): void
+    {
+        if (!config('modules.livewire.enable', true)) return;
+
+        $compiled = module_registry()->find($module)?->livewire;
+
+        $this->callAfterResolving('livewire', static function (object $manager) use ($module, $lower, $compiled): void {
+            $paths = module_livewire_paths($module);
+
+            $hasClasses = $compiled['class_dir'] ?? is_dir($paths['class_dir']);
+            $hasViews = $compiled['view_dir'] ?? is_dir($paths['view_dir']);
+
+            if (!$hasClasses && !$hasViews) return;
+
+            if (method_exists($manager, 'addNamespace')) {
+                $manager->addNamespace(
+                    namespace     : $lower,
+                    viewPath      : $hasViews ? $paths['view_dir'] : null,
+                    classNamespace: $hasClasses ? $paths['class_namespace'] : null,
+                    classPath     : $hasClasses ? $paths['class_dir'] : null,
+                    classViewPath : $paths['view_dir'],
+                );
+
+                return;
+            }
+
+            $components = $compiled['components'] ?? LivewireComponentFinder::find($paths['class_dir'], $paths['class_namespace'], (array)config('modules.livewire.exclude', []));
+
+            foreach ($components as $name => $class) {
+                $manager->component($lower.'::'.$name, $class);
+            }
         });
     }
 
@@ -92,7 +141,7 @@ trait RegistersModuleResources
      */
     private function moduleConfigPath(string $module, string $scope): string
     {
-        return (string) modulePath($module, modules_setting($scope, 'config_path', 'config'), true);
+        return (string)modulePath($module, modules_setting($scope, 'config_path', 'config'), true);
     }
 
     /**
