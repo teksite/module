@@ -15,19 +15,6 @@ if (!function_exists('module_registry')) {
     }
 }
 
-if (!function_exists('reset_modules_cache')) {
-    /**
-     * Clear the in-memory modules cache. Call this after writing to the
-     * bootstrap file (enable/disable/register/unregister) so subsequent
-     * reads in the same request see fresh data.
-     *
-     * @return void
-     */
-    function reset_modules_cache(): void
-    {
-        get_modules_bootstrap(true);
-    }
-}
 
 // modules helper function
 
