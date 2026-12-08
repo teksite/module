@@ -32,7 +32,7 @@ final readonly class RegistryFile
 
         $data = require $path;
 
-        if (!is_array($data)) throw InvalidManifestException::registryFile($this->path);
+        if (!is_array($data)) throw InvalidManifestException::registryFile($path);
 
         return array_filter($data, 'is_array');
     }

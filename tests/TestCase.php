@@ -1,7 +1,5 @@
 <?php
 
-
-
 namespace Teksite\Module\Tests;
 
 use Illuminate\Support\Facades\File;
