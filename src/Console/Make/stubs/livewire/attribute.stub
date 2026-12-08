@@ -3,7 +3,7 @@
 namespace {{ namespace }};
 
 use Attribute;
-use Livewire\Features\SupportAttributes\Attribute as LivewireAttribute;
+use Livewire\Attribute as LivewireAttribute;
 
 #[Attribute]
 class {{ class }} extends LivewireAttribute
