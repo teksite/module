@@ -259,6 +259,65 @@ if (!function_exists('module_resource_path')) {
     }
 }
 
+// Livewire ------------------------------------------------------------------------
+
+if (!function_exists('livewire_major_version')) {
+    /**
+     * Major version of the installed Livewire (3 or 4), null when it is not installed.
+     */
+    function livewire_major_version(): ?int
+    {
+        if (!class_exists(\Livewire\Livewire::class)) return null;
+
+        if (class_exists(\Composer\InstalledVersions::class) && \Composer\InstalledVersions::isInstalled('livewire/livewire')) {
+            $version = \Composer\InstalledVersions::getVersion('livewire/livewire');
+
+            if (is_string($version) && preg_match('/^v?(\d+)\./', $version, $matches) === 1) {
+                return (int) $matches[1];
+            }
+        }
+        return method_exists(\Livewire\Livewire::getFacadeRoot(), 'addNamespace') ? 4 : 3;
+    }
+}
+
+if (!function_exists('module_livewire_paths')) {
+    /**
+     * Where the Livewire parts of a module live.
+     *
+     * @return array{class_directory: string, view_directory: string, class_dir: string, view_dir: string, class_namespace: string, view_prefix: string}
+     *         "*_directory" is relative to the module, "*_dir" is absolute, "view_prefix" is the
+     *         dotted view name prefix inside the module view namespace ("livewire").
+     * @throws Exception
+     */
+    function module_livewire_paths(string $module): array
+    {
+        $scope = $module === 'Steward' ? 'steward' : 'module';
+
+        $clean = static fn (string $path): string => trim(str_replace('\\', '/', $path), '/');
+
+        $classDirectory = $clean((string) config('modules.livewire.directory', 'app/Livewire'));
+        $viewDirectory = $clean((string) config('modules.livewire.views', 'resources/views/livewire'));
+        $viewsRoot = $clean(modules_setting($scope, 'views', 'resources/views'));
+
+        $prefix = str_starts_with($viewDirectory.'/', $viewsRoot.'/')
+            ? trim(substr($viewDirectory, strlen($viewsRoot)), '/')
+            : 'livewire';
+
+        $classNamespace = moduleNamespace($module).'\\'.implode('\\', array_map(
+                static fn (string $segment): string => Str::studly($segment),
+                explode('/', $classDirectory),
+            ));
+
+        return [
+            'class_directory' => $classDirectory,
+            'view_directory'  => $viewDirectory,
+            'class_dir'       => (string) modulePath($module, $classDirectory, true),
+            'view_dir'        => (string) modulePath($module, $viewDirectory, true),
+            'class_namespace' => $classNamespace,
+            'view_prefix'     => str_replace('/', '.', $prefix),
+        ];
+    }
+}
 // Steward helpers ------------------------------------------------------------------
 
 if (!function_exists('is_steward_installed')) {
