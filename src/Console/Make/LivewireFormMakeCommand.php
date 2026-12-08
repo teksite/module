@@ -15,7 +15,7 @@ class LivewireFormMakeCommand extends GeneratorModuleCommand
      *
      * @var string
      */
-    protected $name = 'module:make-livewire-form';
+    protected $name = 'module:livewire-form';
 
     /**
      * The console command description.
