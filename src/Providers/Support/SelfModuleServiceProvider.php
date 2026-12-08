@@ -23,6 +23,7 @@ class SelfModuleServiceProvider extends BaseModuleServiceProvider
         $this->bootTranslations();
         $this->bootConfig();
         $this->bootViews();
+        $this->bootLivewireComponents();
         $this->bootMigrations();
     }
 }

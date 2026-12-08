@@ -74,6 +74,7 @@ class BaseModuleServiceProvider extends ServiceProvider
             $this->bootTranslations();
             $this->bootConfig();
             $this->bootViews();
+            $this->bootLivewireComponents();
             $this->bootMigrations();
         } elseif ($this->type === 'steward') {
             $this->bootCommands();
@@ -104,8 +105,6 @@ class BaseModuleServiceProvider extends ServiceProvider
 
     /**
      * boot translations.
-     *
-     * @throws Exception
      */
     protected function bootTranslations(): void
     {
@@ -131,9 +130,17 @@ class BaseModuleServiceProvider extends ServiceProvider
     }
 
     /**
-     * boot migration file
+     * Register the Livewire components (3 and 4) of the module.
      *
      * @throws Exception
+     */
+    protected function bootLivewireComponents(): void
+    {
+        $this->loadModuleLivewire($this->moduleName, $this->lowerModuleName);
+    }
+
+    /**
+     * boot migration file
      */
     protected function bootMigrations(): void
     {

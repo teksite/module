@@ -18,7 +18,8 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
     /**
      * @throws Exception
      */
-    public function register(): void {
+    public function register(): void
+    {
 
         if (!is_steward_installed()) return;
 
@@ -37,13 +38,14 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
         $this->bootTranslations();
         $this->bootConfig();
         $this->bootViews();
+        $this->bootLivewireComponents();
         $this->bootMigrations();
 
     }
 
     private function getAvailableModules(): array
     {
-        if ($this->cachedAvailableModule !== null)  return $this->cachedAvailableModule;
+        if ($this->cachedAvailableModule !== null) return $this->cachedAvailableModule;
 
         $result = [];
 
@@ -88,16 +90,27 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
         }
     }
 
+
+    /**
+     * @throws Exception
+     */
+    protected function bootLivewireComponents(): void
+    {
+        foreach ($this->getAvailableModules() as $module => $name) {
+            $this->loadModuleLivewire($module, $name);
+        }
+    }
+
     /**
      * Get the paths where the module views are published.
      */
-    protected function publishableViewPaths(string $name,): array
+    protected function publishableViewPaths(string $name): array
     {
         $paths = [];
 
         foreach (config('view.paths') as $path) {
-            if (is_dir($path . '/modules/' . $name)) {
-                $paths[] = $path . '/modules/' . $name;
+            if (is_dir($path.'/modules/'.$name)) {
+                $paths[] = $path.'/modules/'.$name;
             }
         }
         return $paths;

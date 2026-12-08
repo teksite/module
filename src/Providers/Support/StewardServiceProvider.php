@@ -2,6 +2,7 @@
 
 namespace Teksite\Module\Providers\Support;
 
+use Exception;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
@@ -41,8 +42,6 @@ class StewardServiceProvider extends ServiceProvider
 
     /**
      * Register the service providers and merge the steward config.
-     *
-     * @throws \Exception
      */
     public function register(): void
     {
@@ -50,12 +49,11 @@ class StewardServiceProvider extends ServiceProvider
             $this->app->register($provider);
         }
         $this->registerModuleConfigFor($this->moduleName, $this->lowerModuleName, 'steward');
-
     }
 
 
     /**
-     * @throws \Exception
+     * @throws Exception
      */
     public function boot(): void
     {
@@ -64,6 +62,7 @@ class StewardServiceProvider extends ServiceProvider
         $this->bootTranslations();
         $this->bootConfig();
         $this->bootViews();
+        $this->bootLivewireComponents();
         $this->bootMigrations();
     }
 
@@ -72,7 +71,7 @@ class StewardServiceProvider extends ServiceProvider
      */
     protected function bootCommands(): void
     {
-        $this->commands($this->commands ?? []);
+        $this->commands($this->commands);
     }
 
     /**
@@ -96,7 +95,7 @@ class StewardServiceProvider extends ServiceProvider
     /**
      * boot translations.
      *
-     * @throws \Exception
+     * @throws Exception
      */
     protected function bootTranslations(): void
     {
@@ -114,7 +113,7 @@ class StewardServiceProvider extends ServiceProvider
     /**
      * Register views.
      *
-     * @throws \Exception
+     * @throws Exception
      */
     protected function bootViews(): void
     {
@@ -122,7 +121,15 @@ class StewardServiceProvider extends ServiceProvider
     }
 
     /**
-     * @throws \Exception
+     * @throws Exception
+     */
+    protected function bootLivewireComponents(): void
+    {
+        $this->loadModuleLivewire($this->moduleName, $this->lowerModuleName);
+    }
+
+    /**
+     * @throws Exception
      */
     protected function bootMigrations(): void
     {
