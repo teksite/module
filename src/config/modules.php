@@ -90,7 +90,7 @@ return [
         'exclude'   => ['Forms', 'Attributes', 'Concerns', 'Traits', 'Contracts'],
         'make'      => [
             'type'  => null,
-            'emoji' => true,
+            'emoji' => false,
         ],
     ],
 

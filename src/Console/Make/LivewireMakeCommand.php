@@ -61,7 +61,6 @@ class LivewireMakeCommand extends GeneratorModuleCommand
             $this->segments = $this->parseSegments();
         } catch (InvalidArgumentException $exception) {
             $this->components->error($exception->getMessage());
-
             return self::FAILURE;
         }
 
@@ -144,7 +143,6 @@ class LivewireMakeCommand extends GeneratorModuleCommand
      */
     protected function handler(): void
     {
-        // The compiled manifest lists the components (Livewire 3); it must be rebuilt.
         module_registry()->clearCompiled();
 
         $module = $this->getModuleInput();
@@ -265,6 +263,10 @@ class LivewireMakeCommand extends GeneratorModuleCommand
         if ($raw === '' || str_contains($raw, "\0")) throw UnsafePathException::invalidSegment($raw);
 
         $parts = preg_split('#[./\\\\]+#', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (preg_match('#(^|[./\\\\])\.\.([./\\\\]|$)#', $raw)) {
+            throw UnsafePathException::traversal($raw);
+        }
 
         if ($this->option('page') && strtolower($parts[0] ?? '') !== 'pages') {
             array_unshift($parts, 'pages');
