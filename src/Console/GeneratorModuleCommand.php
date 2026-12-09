@@ -69,6 +69,8 @@ abstract class GeneratorModuleCommand extends Command
      */
     protected string $type;
 
+    protected ?string $resolvedName = null;
+
     //Abstract methods
 
     /**
@@ -347,6 +349,8 @@ abstract class GeneratorModuleCommand extends Command
      */
     protected function getNameInput(): string
     {
+        if(is_string( $this->resolvedName)) return  $this->resolvedName;
+
         $name = trim((string)$this->argument('name'));
 
         if (Str::endsWith($name, '.php')) $name = Str::substr($name, 0, -4);
@@ -357,6 +361,7 @@ abstract class GeneratorModuleCommand extends Command
             PathGuard::assertIdentifierSegments($name);
         }
 
+        $this->resolvedName = $name;
         return $name;
     }
 
