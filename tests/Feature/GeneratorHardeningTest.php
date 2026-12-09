@@ -132,4 +132,39 @@ final class GeneratorHardeningTest extends TestCase
             File::deleteDirectory($outside);
         }
     }
+
+    public function test_a_component_view_is_written_where_the_component_class_looks_for_it(): void
+    {
+        $this->artisan('module:make-component', ['name' => 'Alert', 'module' => 'Blog'])
+             ->assertExitCode(0);
+
+        $class = (string)file_get_contents(module_path('Blog', 'app/View/Components/Alert.php'));
+
+        self::assertStringContainsString('blog::components.alert', $class);
+        self::assertFileExists(module_view_path('Blog', true).DIRECTORY_SEPARATOR.'components'.DIRECTORY_SEPARATOR.'alert.blade.php');
+    }
+
+    public function test_a_migration_table_with_a_quote_is_rejected(): void
+    {
+        $this->artisan('module:make-migration', [
+            'name'     => 'create_posts_table',
+            'module'   => 'Blog',
+            '--create' => "posts'); evil(); //",
+        ])->assertExitCode(1);
+    }
+
+    public function test_a_migration_name_with_unsafe_characters_is_rejected(): void
+    {
+        $this->artisan('module:make-migration', ['name' => 'create posts.table', 'module' => 'Blog'])
+             ->assertExitCode(1);
+    }
+
+    public function test_the_config_make_alias_reaches_this_package(): void
+    {
+        $this->artisan('config:make', ['name' => 'extra', 'module' => 'Blog'])
+             ->assertExitCode(0);
+
+        self::assertFileExists(module_path('Blog', 'config/extra.php'));
+
+    }
 }
