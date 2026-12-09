@@ -116,6 +116,7 @@ abstract class GeneratorModuleCommand extends Command
         $this->newLine();
 
         try {
+            $this->prepareToProcess();
             return $this->generate();
         } catch (UnsafePathException|FileNotFoundException|InvalidArgumentException|LogicException|RuntimeException $exception) {
             $this->components->error($exception->getMessage());

@@ -35,14 +35,19 @@ class ComponentMakeCommand extends GeneratorModuleCommand
      */
     protected string $type = 'Component';
 
+    /**
+     * The directory under the module views that holds component views. The class
+     * renders "<module>::components.<name>", so the view must be written there too.
+     */
+    private const VIEW_DIRECTORY = 'components';
+
 
     /**
      * @throws \Exception
      */
     protected function handler(): void
     {
-        if (!$this->option('inline')) $this->writeView($this->getModuleInput(), 'component');
-
+        if (!$this->option('inline')) $this->writeView($this->getModuleInput(), self::VIEW_DIRECTORY);
     }
 
     /**
@@ -76,8 +81,8 @@ class ComponentMakeCommand extends GeneratorModuleCommand
         }
 
         return [
-            '{{ view }}' => 'view(\''.$this->getLowerNameModule().'::'.$this->viewPath('components').'\')',
-            '{{view}}'   => 'view(\''.$this->getLowerNameModule().'::'.$this->viewPath('components').'\')',
+            '{{ view }}' => 'view(\''.$this->getLowerNameModule().'::'.$this->viewPath(self::VIEW_DIRECTORY).'\')',
+            '{{view}}'   => 'view(\''.$this->getLowerNameModule().'::'.$this->viewPath(self::VIEW_DIRECTORY).'\')',
         ];
     }
 
