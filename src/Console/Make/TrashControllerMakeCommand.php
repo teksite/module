@@ -76,13 +76,14 @@ class TrashControllerMakeCommand extends GeneratorModuleCommand
         ];
     }
 
-    private function defaultNamespaceController(string $path,): string
+    private function defaultNamespaceController(string $path): string
     {
-        $contents = (string) file_get_contents($path);
+        $contents = (string)file_get_contents($path);
 
-        // The stub does "use {{ defaultController }};" and extends Controller, so the fallback must be a class.
         if (preg_match('/^namespace\s+(.+?);/m', $contents, $nsMatch) !== 1
-            || preg_match('/^abstract class\s+(\w+)/m', $contents, $classMatch) !== 1) {
+            || preg_match('/^abstract class\s+(\w+)/m', $contents, $classMatch) !== 1
+            || preg_match('/^[A-Za-z_]\w*(?:\\\\[A-Za-z_]\w*)*$/', $nsMatch[1]) !== 1
+        ) {
             return 'Illuminate\Routing\Controller';
         }
 

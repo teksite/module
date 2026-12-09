@@ -91,6 +91,7 @@ class FactoryMakeCommand extends GeneratorModuleCommand
     {
         return [
             ['model', 'm', InputOption::VALUE_OPTIONAL, 'The name of the model'],
+            ['force', 'f', InputOption::VALUE_NONE, 'Create the factory even if it already exists'],
         ];
     }
 }
