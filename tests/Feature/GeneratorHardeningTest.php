@@ -80,4 +80,56 @@ final class GeneratorHardeningTest extends TestCase
         self::assertFileExists(module_path('Blog', 'database/factories/PostFactory.php'));
         self::assertFileDoesNotExist(module_path('Blog', 'database/factories/Post.phpFactory.php'));
     }
+
+    public function test_an_existing_mail_view_is_kept_without_force_and_replaced_with_it(): void
+    {
+        $this->artisan('module:make-mail', ['name' => 'Welcome', 'module' => 'Blog', '--markdown' => true])
+             ->assertExitCode(0);
+
+        $view = module_view_path('Blog', true).DIRECTORY_SEPARATOR.'mail'.DIRECTORY_SEPARATOR.'welcome.blade.php';
+
+        self::assertFileExists($view);
+
+        file_put_contents($view, 'custom content');
+        unlink(module_path('Blog', 'app/Mail/Welcome.php'));
+
+        $this->artisan('module:make-mail', ['name' => 'Welcome', 'module' => 'Blog', '--markdown' => true])
+             ->assertExitCode(0);
+
+        self::assertSame('custom content', file_get_contents($view));
+
+        unlink(module_path('Blog', 'app/Mail/Welcome.php'));
+
+        $this->artisan('module:make-mail', ['name' => 'Welcome', 'module' => 'Blog', '--markdown' => true, '--force' => true])
+             ->assertExitCode(0);
+
+        self::assertNotSame('custom content', file_get_contents($view));
+    }
+
+    public function test_a_mail_view_is_not_written_through_a_symlink_that_leaves_the_module(): void
+    {
+        $outside = sys_get_temp_dir().DIRECTORY_SEPARATOR.'teksite_outside_'.bin2hex(random_bytes(4));
+        mkdir($outside, 0755, true);
+
+        $views = module_view_path('Blog', true);
+
+        File::deleteDirectory($views);
+        File::ensureDirectoryExists(dirname($views));
+
+        if (!@symlink($outside, $views)) {
+            File::deleteDirectory($outside);
+            self::markTestSkipped('Symlinks are not available in this environment.');
+        }
+
+        try {
+            $this->artisan('module:make-mail', ['name' => 'Welcome', 'module' => 'Blog', '--markdown' => true])
+                 ->assertExitCode(1);
+
+            self::assertSame([], glob($outside.'/*') ?: []);
+        } finally {
+            @unlink($views);
+            @rmdir($views);
+            File::deleteDirectory($outside);
+        }
+    }
 }

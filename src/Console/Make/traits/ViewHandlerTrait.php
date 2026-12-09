@@ -6,6 +6,8 @@ use Exception;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use RuntimeException;
+use Teksite\Module\Support\PathGuard;
 
 trait ViewHandlerTrait
 {
@@ -74,6 +76,11 @@ trait ViewHandlerTrait
     }
 
     /**
+     * Write a template that belongs to the generated class (the view of a mailable, ...).
+     *
+     * It follows the same rules as the main generated file: it never leaves the
+     * module (symlinks included) and an existing file is only replaced with --force.
+     *
      * @throws Exception
      */
     private function writeTemplate($module, string $stub, string $label, ?string $dir, string $extension): void
@@ -86,8 +93,12 @@ trait ViewHandlerTrait
 
         $filePath = normalizeSlashPath($viewsPath.DIRECTORY_SEPARATOR.$this->viewPathDir($dir)).$extension;
 
-        if ($this->files->exists($filePath)) {
-            $this->components->error(sprintf('%s [%s] already exists.', 'View', $filePath));
+        PathGuard::assertInside($filePath, (string)modulePath($this->getModuleInput(), null, true));
+
+        $force = $this->hasOption('force') && $this->option('force');
+
+        if (!$force && $this->files->exists($filePath)) {
+            $this->components->warn(sprintf('The %s [%s] already exists, skipped (use --force to overwrite).', $label, $filePath));
             return;
         }
 
@@ -99,7 +110,7 @@ trait ViewHandlerTrait
             $this->files->get($stubPath)
         );
 
-        $this->files->put($filePath, $content);
+        if ($this->files->put($filePath, $content) === false) throw new RuntimeException("Unable to write file: {$filePath}");
 
         $this->components->twoColumnDetail("$module| the {$label} file has been created.", $filePath);
     }
