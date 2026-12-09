@@ -279,7 +279,13 @@ class LivewireMakeCommand extends GeneratorModuleCommand
         foreach ($parts as $part) {
             if (preg_match('/^[A-Za-z][A-Za-z0-9_-]*$/', $part) !== 1) throw UnsafePathException::invalidSegment($raw);
 
-            $segments[] = Str::studly($part);
+            $segment = Str::studly($part);
+
+            if ($this->format === 'class' && $this->isReservedName($segment)) {
+                throw new InvalidArgumentException("The segment \"{$segment}\" is a reserved PHP word and cannot be used in a class name or namespace.");
+            }
+
+            $segments[] = $segment;
         }
         return $segments;
     }
