@@ -1,0 +1,83 @@
+<?php
+
+namespace Teksite\Module\Tests\Feature;
+
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
+use Teksite\Module\Tests\TestCase;
+
+final class GeneratorHardeningTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Process::fake();
+
+        $this->artisan('module:make', ['name' => 'Blog'])->assertExitCode(0);
+    }
+
+    public function test_a_hostile_psr4_prefix_in_composer_json_is_rejected(): void
+    {
+        File::put(module_path('Blog', 'composer.json'), json_encode([
+            'autoload' => ['psr-4' => ["Evil;\nsystem('x');//\\" => 'app/']],
+        ], JSON_THROW_ON_ERROR));
+
+        $this->artisan('module:make-provider', ['name' => 'ExtraServiceProvider', 'module' => 'Blog'])
+             ->assertExitCode(1);
+
+        self::assertFileDoesNotExist(module_path('Blog', 'app/Providers/ExtraServiceProvider.php'));
+    }
+
+    public function test_a_psr4_entry_that_leaves_no_namespace_is_rejected(): void
+    {
+        File::put(module_path('Blog', 'composer.json'), json_encode([
+            'autoload' => ['psr-4' => ['' => 'app/Providers/']],
+        ], JSON_THROW_ON_ERROR));
+
+        $this->artisan('module:make-provider', ['name' => 'ExtraServiceProvider', 'module' => 'Blog'])
+             ->assertExitCode(1);
+
+        self::assertFileDoesNotExist(module_path('Blog', 'app/Providers/ExtraServiceProvider.php'));
+    }
+
+    public function test_a_missing_composer_json_fails_cleanly(): void
+    {
+        File::delete(module_path('Blog', 'composer.json'));
+
+        $this->artisan('module:make-provider', ['name' => 'ExtraServiceProvider', 'module' => 'Blog'])
+             ->assertExitCode(1);
+    }
+
+    public function test_an_invalid_view_extension_fails_cleanly(): void
+    {
+        $this->artisan('module:make-view', ['name' => 'home', 'module' => 'Blog', '--extension' => '../x'])
+             ->assertExitCode(1);
+    }
+
+    public function test_a_reserved_word_is_rejected_as_a_livewire_class_name(): void
+    {
+        $this->artisan('module:livewire', ['name' => 'list', 'module' => 'Blog', '--class' => true])
+             ->assertExitCode(1);
+    }
+
+    public function test_the_php_suffix_does_not_leak_into_the_factory_reference_of_a_model(): void
+    {
+        $this->artisan('module:make-model', ['name' => 'Post.php', 'module' => 'Blog', '--factory' => true])
+             ->assertExitCode(0);
+
+        $model = (string)file_get_contents(module_path('Blog', 'app/Models/Post.php'));
+
+        self::assertStringNotContainsString('.php', $model);
+    }
+
+
+    public function test_a_php_suffix_does_not_produce_a_misnamed_factory_file(): void
+    {
+        $this->artisan('module:make-model', ['name' => 'Post.php', 'module' => 'Blog', '--factory' => true])
+             ->assertExitCode(0);
+
+        self::assertFileExists(module_path('Blog', 'database/factories/PostFactory.php'));
+        self::assertFileDoesNotExist(module_path('Blog', 'database/factories/Post.phpFactory.php'));
+    }
+}
