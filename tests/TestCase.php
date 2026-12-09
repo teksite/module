@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Teksite\Module\Tests;
 
 use Illuminate\Support\Facades\File;
@@ -19,8 +21,16 @@ abstract class TestCase extends Orchestra
         return [ModuleServiceProvider::class];
     }
 
-    protected function defineEnvironment($app): void
+    /**
+     * Runs before any service provider is registered, like a real application
+     * where the configuration is final before register() is called. Using
+     * defineEnvironment() here would apply the sandbox paths too late: the
+     * package would already have read the registry from the default location.
+     */
+    protected function resolveApplicationConfiguration($app): void
     {
+        parent::resolveApplicationConfiguration($app);
+
         $id = bin2hex(random_bytes(6));
 
         $this->mainPath = 'storage/framework/testing/lareon_'.$id;
