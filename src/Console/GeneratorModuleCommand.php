@@ -5,8 +5,11 @@ namespace Teksite\Module\Console;
 use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Console\Concerns\CreatesMatchingTest;
+use Illuminate\Contracts\Filesystem\FileNotFoundException as FilesystemFileNotFoundException;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
+use LogicException;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -96,26 +99,34 @@ abstract class GeneratorModuleCommand extends Command
     /**
      * Execute the console command.
      *
-     * The return type is intentionally not declared: some generators still
-     * override this method with "void". It becomes ": int" once every
-     * generator has been migrated.
+     * Every expected failure (unsafe input, a missing stub or composer.json,
+     * an invalid option) is reported as a clean error with a failure exit code
+     * instead of a stack trace that would also expose absolute paths.
      *
      * @return int exit code
-     *
-     * @throws FileNotFoundException|Exception
+     * @throws Exception
      */
     public function handle(): int
     {
+        $this->resetState();
         $this->prepareToProcess();
 
         $this->newLine();
 
         try {
-            $name = $this->getNameInput();
-        } catch (UnsafePathException $exception) {
+            return $this->generate();
+        } catch (UnsafePathException|FileNotFoundException|InvalidArgumentException|LogicException|RuntimeException $exception) {
             $this->components->error($exception->getMessage());
             return self::FAILURE;
         }
+    }
+
+    /**
+     * @throws FileNotFoundException|Exception
+     */
+    private function generate(): int
+    {
+        $name = $this->getNameInput();
 
         if ($this->isReservedName($name)) {
             $this->errorReservedName($name);
@@ -131,19 +142,13 @@ abstract class GeneratorModuleCommand extends Command
 
         $module = $this->getModuleInput();
 
-        try {
-            $this->prepareNamespaces($module, $name);
+        $this->prepareNamespaces($module, $name);
 
-            $path = $this->getPath($name, $module);
-            $relativeFilePath = $this->buildFullFilePath($path);
-            $absoluteFilePath = base_path($relativeFilePath);
+        $path = $this->getPath($name, $module);
+        $relativeFilePath = $this->buildFullFilePath($path);
+        $absoluteFilePath = base_path($relativeFilePath);
 
-            PathGuard::assertInside($absoluteFilePath, (string)modulePath($module, null, true));
-        } catch (UnsafePathException $exception) {
-            $this->components->error($exception->getMessage());
-
-            return self::FAILURE;
-        }
+        PathGuard::assertInside($absoluteFilePath, (string)modulePath($module, null, true));
 
         if (!$this->checkForce($absoluteFilePath)) return self::FAILURE;
 
@@ -155,6 +160,23 @@ abstract class GeneratorModuleCommand extends Command
         $this->newLine();
 
         return self::SUCCESS;
+    }
+
+    /**
+     * A command object can be reused (tests, Octane, nested $this->call()), so
+     * nothing from a previous run may leak into the next one.
+     */
+    private function resetState(): void
+    {
+        $this->filename = null;
+        $this->namespace = null;
+        $this->fullNamespace = null;
+        $this->moduleNamespace = null;
+
+        $this->composerCache = [];
+        $this->modelCache = [];
+        $this->availableModelsCache = null;
+        $this->possibleEventsCache = null;
     }
 
     /**
@@ -173,7 +195,7 @@ abstract class GeneratorModuleCommand extends Command
     /**
      * Generate and write the file content.
      *
-     * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
+     * @throws FilesystemFileNotFoundException
      */
     private function generateAndWriteFile(string $fullFilePath): void
     {
@@ -240,13 +262,13 @@ abstract class GeneratorModuleCommand extends Command
     /**
      * Resolve the stub file path.
      *
-     * @throws Exception
+     * @throws RuntimeException
      */
     protected function resolveStubPath(string $stub): string
     {
         $path = StubLocator::locate($stub, app('modules.stubs'), base_path('stubs/modules/make'));
 
-        if ($path === null) throw new \RuntimeException("{$stub} doesn't exist in the stub directories.");
+        if ($path === null) throw new RuntimeException("{$stub} doesn't exist in the stub directories.");
         return $path;
     }
 
@@ -370,7 +392,7 @@ abstract class GeneratorModuleCommand extends Command
     /**
      * Build the file content with replacements.
      *
-     * @throws \Illuminate\Contracts\Filesystem\FileNotFoundException
+     * @throws FilesystemFileNotFoundException
      */
     protected function buildFile(): string
     {
