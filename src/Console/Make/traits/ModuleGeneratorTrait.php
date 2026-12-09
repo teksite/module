@@ -32,7 +32,7 @@ trait ModuleGeneratorTrait
             ? data_get($composer, 'autoload-dev.psr-4', [])
             : data_get($composer, 'autoload.psr-4', []);
 
-        return $this->setBaseNameSpace($autoloadPsr4, $path);
+        return $this->setBaseNameSpace($autoloadPsr4, $path, $module);
     }
 
 
@@ -44,8 +44,12 @@ trait ModuleGeneratorTrait
      * directory "app" must not match "application/...") and the most specific
      * directory wins.
      *
+     * The result is written into generated PHP source, so it is validated: a
+     * composer.json that came from somewhere else must not be able to inject code.
+     *
+     * @throws RuntimeException when no prefix matches or the namespace is not a valid PHP namespace
      */
-    private function setBaseNameSpace(mixed $autoloadPsr4, string $path): string
+    private function setBaseNameSpace(mixed $autoloadPsr4, string $path, string $module): string
     {
         if (!is_array($autoloadPsr4)) $autoloadPsr4 = [];
 
@@ -72,7 +76,7 @@ trait ModuleGeneratorTrait
         }
 
         if ($bestPrefix === null || $bestBaseDir === null) {
-            throw new RuntimeException('Unable to detect application namespace.');
+            throw new RuntimeException("Unable to detect the namespace of module [{$module}]: no PSR-4 entry of its composer.json matches [{$path}].");
         }
 
         $remainingPath = trim(substr($normalizedInputPath, strlen($bestBaseDir)), '/');
@@ -81,9 +85,27 @@ trait ModuleGeneratorTrait
 
         if ($remainingPath !== '') $finalNamespace .= str_replace('/', '\\', $remainingPath);
 
+        $this->assertValidNamespace($finalNamespace, $module);
+
         $this->base_namespace = $finalNamespace;
 
         return $finalNamespace;
+    }
+
+    /**
+     * A namespace is a list of PHP identifiers joined by "\". Anything else
+     * (quotes, semicolons, new lines, an empty prefix) would produce broken or
+     * malicious source in the generated file.
+     *
+     * @throws RuntimeException
+     */
+    private function assertValidNamespace(string $namespace, string $module): void
+    {
+        $namespace = trim($namespace, '\\');
+
+        if ($namespace === '' || preg_match('/^[A-Za-z_][A-Za-z0-9_]*(?:\\\\[A-Za-z_][A-Za-z0-9_]*)*$/', $namespace) !== 1) {
+            throw new RuntimeException("The PSR-4 namespace found in the composer.json of module [{$module}] is not a valid PHP namespace.");
+        }
     }
 
     /**
@@ -95,7 +117,7 @@ trait ModuleGeneratorTrait
 
         $composerPath = modulePath($module, null, true).DIRECTORY_SEPARATOR.'composer.json';
 
-        if (!file_exists($composerPath)) throw new FileNotFoundException('composer.json not found.');
+        if (!file_exists($composerPath)) throw new FileNotFoundException("The composer.json of module [{$module}] was not found.");
 
         try {
             $decoded = json_decode((string)file_get_contents($composerPath), true, 512, JSON_THROW_ON_ERROR);
