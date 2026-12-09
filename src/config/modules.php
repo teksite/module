@@ -11,31 +11,6 @@ return [
     */
     "main_path"                 => 'lareon',
 
-    /*
-    |--------------------------------------------------------------------------
-    | registration
-    |--------------------------------------------------------------------------
-    |
-    | The file contains registration and activation of modules.
-    | CAUTION: if you don't have enough information DO NOT CHANGE it.
-    |
-    */
-    'registration_modules_file' => base_path('bootstrap').'/modules.php',
-
-    /*
-    |--------------------------------------------------------------------------
-    | Compiled manifest
-    |--------------------------------------------------------------------------
-    |
-    | "php artisan module:cache" (run by "php artisan optimize") validates the
-    | modules, sorts them by their dependencies and writes this file, so a
-    | request reads one file instead of inspecting every module.
-    | Every change made through the package invalidates it automatically; after
-    | editing the registration file by hand run "php artisan module:clear".
-    |
-    */
-    'cache_file'                => base_path('bootstrap/cache/modules.php'),
-
 
     /*
     |--------------------------------------------------------------------------
