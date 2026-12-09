@@ -60,7 +60,7 @@ class ModelMakeCommand extends GeneratorModuleCommand
     {
         $replacements = [];
         if ($this->option('factory') || $this->option('all')) {
-            $modelPath = Str::of($this->argument('name'))->studly()->replace('/', '\\')->toString();
+            $modelPath = Str::of($this->getNameInput())->studly()->replace('/', '\\')->toString();
 
             $factoryNamespace = $this->module_namespace($this->getModuleInput()).'\\Database\\Factories\\'.$modelPath.'Factory';
 
@@ -142,7 +142,7 @@ class ModelMakeCommand extends GeneratorModuleCommand
      */
     protected function createFactory(): void
     {
-        $factory = Str::studly($this->argument('name'));
+        $factory = Str::studly($this->getNameInput());
 
         $this->call('module:make-factory', [
             'name'    => "{$factory}Factory",
@@ -158,7 +158,7 @@ class ModelMakeCommand extends GeneratorModuleCommand
      */
     protected function createMigration(): void
     {
-        $table = Str::snake(Str::pluralStudly(class_basename($this->argument('name'))));
+        $table = Str::snake(Str::pluralStudly(class_basename($this->getNameInput())));
 
         if ($this->option('pivot')) $table = Str::singular($table);
 
@@ -176,7 +176,7 @@ class ModelMakeCommand extends GeneratorModuleCommand
      */
     protected function createSeeder(): void
     {
-        $seeder = Str::studly(class_basename($this->argument('name')));
+        $seeder = Str::studly(class_basename($this->getNameInput()));
 
         $this->call('module:make-seeder', [
             'name'   => "{$seeder}Seeder",
@@ -192,7 +192,7 @@ class ModelMakeCommand extends GeneratorModuleCommand
      */
     protected function createController(): void
     {
-        $controller = Str::studly(class_basename($this->argument('name')));
+        $controller = Str::studly(class_basename($this->getNameInput()));
 
         $modelName = $this->filename;
 
@@ -212,7 +212,7 @@ class ModelMakeCommand extends GeneratorModuleCommand
      */
     protected function createFormRequests(): void
     {
-        $request = Str::studly(class_basename($this->argument('name')));
+        $request = Str::studly(class_basename($this->getNameInput()));
 
         $this->call('module:make-request', [
             'name'   => "Store{$request}Request",
@@ -232,7 +232,7 @@ class ModelMakeCommand extends GeneratorModuleCommand
      */
     protected function createPolicy()
     {
-        $policy = Str::studly(class_basename($this->argument('name')));
+        $policy = Str::studly(class_basename($this->getNameInput()));
 
         $this->call('module:make-policy', [
             'name'    => "{$policy}Policy",
