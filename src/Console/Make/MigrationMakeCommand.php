@@ -56,8 +56,7 @@ class MigrationMakeCommand extends GeneratorModuleCommand
 
         if (!$this->isModuleExist($module)) {
             $this->components->error('The module "'.$module.'" is not registered or does not exist.');
-            $this->components->error("use steward work instead of module name to make {$this->type} in steward");
-
+            $this->components->error("To create a migration in Steward, use the module name \"Steward\".");
             return self::FAILURE;
         }
 
