@@ -16,10 +16,10 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                os: [ ubuntu-latest ]
-                php: [ '8.2', '8.3', '8.4', '8.5' ]
-                laravel: [ '11.*', '12.*', '13.*' ]
-                stability: [ prefer-stable ]
+                os: [ubuntu-latest]
+                php: ['8.2', '8.3', '8.4', '8.5']
+                laravel: ['11.*', '12.*', '13.*']
+                stability: [prefer-stable]
                 include:
                     # Each Laravel major needs its own Testbench major.
                     - { laravel: '11.*', testbench: '^9.0' }
@@ -38,41 +38,49 @@ jobs:
                     - { php: '8.5', laravel: '11.*' }
 
         steps:
-            -   name: Checkout
-                uses: actions/checkout@v4
+            - name: Checkout
+              uses: actions/checkout@v6
 
-            -   name: Set up PHP
-                uses: shivammathur/setup-php@v2
-                with:
-                    php-version: ${{ matrix.php }}
-                    extensions: dom, curl, libxml, mbstring, zip, fileinfo, pdo, sqlite, pdo_sqlite
-                    coverage: none
-                    tools: composer:v2
+            - name: Set up PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: ${{ matrix.php }}
+                  extensions: dom, curl, libxml, mbstring, zip, fileinfo, pdo, sqlite, pdo_sqlite
+                  coverage: none
+                  tools: composer:v2
 
-            -   name: Locate the Composer cache
-                id: composer-cache
-                shell: bash
-                run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+            - name: Locate the Composer cache
+              id: composer-cache
+              shell: bash
+              run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
-            -   name: Cache Composer downloads
-                uses: actions/cache@v4
-                with:
-                    path: ${{ steps.composer-cache.outputs.dir }}
-                    key: composer-${{ matrix.os }}-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.stability }}-${{ hashFiles('composer.json') }}
-                    restore-keys: composer-${{ matrix.os }}-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.stability }}-
+            - name: Cache Composer downloads
+              uses: actions/cache@v5
+              with:
+                  path: ${{ steps.composer-cache.outputs.dir }}
+                  key: composer-${{ matrix.os }}-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.stability }}-${{ hashFiles('composer.json') }}
+                  restore-keys: composer-${{ matrix.os }}-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.stability }}-
+
+            # Composer refuses releases that have security advisories, and it reports
+            # every Laravel 11.x release as affected, so this leg could never install.
+            # It only checks that the package still works with Laravel 11 inside the CI sandbox.
+            - name: Allow installing Laravel 11
+              if: startsWith(matrix.laravel, '11.')
+              shell: bash
+              run: composer config policy.advisories.block false
 
             # A library must not commit composer.lock: it is tested against the newest
             # versions its constraints allow, not a pinned set.
-            -   name: Install dependencies
-                shell: bash
-                run: |
-                    composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
-                    composer update --${{ matrix.stability }} --prefer-stable --prefer-dist --no-interaction --no-progress
+            - name: Install dependencies
+              shell: bash
+              run: |
+                  composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+                  composer update --${{ matrix.stability }} --prefer-stable --prefer-dist --no-interaction --no-progress
 
-            -   name: Show installed versions
-                shell: bash
-                run: composer show --direct
+            - name: Show installed versions
+              shell: bash
+              run: composer show --direct
 
-            -   name: Run tests
-                shell: bash
-                run: composer test -- --display-skipped
+            - name: Run tests
+              shell: bash
+              run: composer test -- --display-skipped
