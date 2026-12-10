@@ -18,11 +18,10 @@ jobs:
             matrix:
                 os: [ubuntu-latest]
                 php: ['8.2', '8.3', '8.4', '8.5']
-                laravel: ['11.*', '12.*', '13.*']
+                laravel: ['12.*', '13.*']
                 stability: [prefer-stable]
                 include:
                     # Each Laravel major needs its own Testbench major.
-                    - { laravel: '11.*', testbench: '^9.0' }
                     - { laravel: '12.*', testbench: '^10.0' }
                     - { laravel: '13.*', testbench: '^11.0' }
                     # PHP 8.5 is new: report problems without blocking the whole run.
@@ -30,12 +29,10 @@ jobs:
                     # One Windows leg: path handling and rename() behave differently there.
                     - { os: windows-latest, php: '8.4', laravel: '12.*', testbench: '^10.0', stability: prefer-stable }
                     # Lower bounds of the declared constraints (informational until it is green).
-                    - { os: ubuntu-latest, php: '8.2', laravel: '11.*', testbench: '^9.0', stability: prefer-lowest, experimental: true }
+                    - { os: ubuntu-latest, php: '8.2', laravel: '12.*', testbench: '^10.0', stability: prefer-lowest, experimental: true }
                 exclude:
                     # Laravel 13 requires PHP 8.3+.
                     - { php: '8.2', laravel: '13.*' }
-                    # Laravel 11 does not target PHP 8.5.
-                    - { php: '8.5', laravel: '11.*' }
 
         steps:
             - name: Checkout
@@ -61,11 +58,11 @@ jobs:
                   key: composer-${{ matrix.os }}-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.stability }}-${{ hashFiles('composer.json') }}
                   restore-keys: composer-${{ matrix.os }}-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.stability }}-
 
-            # Composer refuses releases that have security advisories, and it reports
-            # every Laravel 11.x release as affected, so this leg could never install.
-            # It only checks that the package still works with Laravel 11 inside the CI sandbox.
-            - name: Allow installing Laravel 11
-              if: startsWith(matrix.laravel, '11.')
+            # Early releases of a framework major usually have security advisories, and
+            # Composer refuses to install those. The lowest-versions leg only checks that
+            # the declared lower bounds still work, inside the CI sandbox.
+            - name: Allow installing versions with known advisories
+              if: matrix.stability == 'prefer-lowest'
               shell: bash
               run: composer config policy.advisories.block false
 

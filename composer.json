@@ -37,13 +37,13 @@
         "php": "^8.2",
         "ext-json": "*",
         "ext-mbstring": "*",
-        "laravel/framework": "^11.0|^12.0|^13.0"
+        "laravel/framework": "^12.0|^13.0"
     },
     "require-dev": {
-        "larastan/larastan": "^2.9|^3.0",
+        "larastan/larastan": "^3.0",
         "laravel/pint": "^1.13",
-        "orchestra/testbench": "^9.0|^10.0|^11.0",
-        "phpunit/phpunit": "^10.5|^11.0|^12.0"
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0"
     },
     "suggest": {
         "wikimedia/composer-merge-plugin": "Only needed for the \"composer\" autoload mode (modules.autoload.mode): it merges the composer.json files of the modules so `composer dump-autoload -o` can build a classmap for them.",
