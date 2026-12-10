@@ -64,10 +64,10 @@
     },
 
     "scripts": {
-        "update-snapshots": "./phpunit --no-coverage -d --update-snapshots",
-        "lint": "pint",
         "test": "phpunit",
         "test-coverage": "phpunit --coverage-html coverage",
-        "pcf": "vendor/bin/php-cs-fixer fix --verbose"
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "lint": "pint",
+        "lint:check": "pint --test"
     }
 }

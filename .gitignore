@@ -24,4 +24,3 @@ yarn-error.log
 /.zed
 phpunit.xml
 coverage
-phpstan-baseline.neon
