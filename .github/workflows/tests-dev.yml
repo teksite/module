@@ -16,4 +16,4 @@ jobs:
     tests:
         # Runs only on demand: manually, or when the head commit message starts with "start test".
         if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'start test')
-        uses: ./.github/workflows/_tests.yml
+        uses: ./.github/workflows/_test.yml
