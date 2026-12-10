@@ -76,12 +76,31 @@ final class PathGuardTest extends TestCase
         PathGuard::assertInside($this->root.'/Blog/../../outside', $this->root);
     }
 
-    public function test_assert_inside_accepts_windows_style_paths(): void
+    public function test_assert_inside_accepts_windows_style_paths_with_either_separator(): void
     {
         $this->expectNotToPerformAssertions();
 
         PathGuard::assertInside('E:\\projects\\site\\lareon\\modules\\Post', 'E:\\projects\\site\\lareon\\modules');
-        PathGuard::assertInside('e:/projects/site/lareon/modules/Post/app', 'E:\\projects\\site\\lareon\\modules');
+        PathGuard::assertInside('E:/projects/site/lareon/modules/Post/app', 'E:\\projects\\site\\lareon\\modules');
+    }
+
+    public function test_assert_inside_ignores_letter_case_only_on_windows(): void
+    {
+        $path = 'e:/projects/site/lareon/modules/Post/app';
+        $root = 'E:\\projects\\site\\lareon\\modules';
+
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $this->expectNotToPerformAssertions();
+
+            PathGuard::assertInside($path, $root);
+
+            return;
+        }
+
+        // A case-sensitive filesystem treats a different case as a different directory.
+        $this->expectException(UnsafePathException::class);
+
+        PathGuard::assertInside($path, $root);
     }
 
     public function test_assert_inside_rejects_the_root_itself(): void
