@@ -111,15 +111,19 @@ trait ModuleValidationGeneratorTrait
         $modules = getAllModules();
         $modulesList = array_keys($modules);
 
-        if (!$this->validationExactMatch($modulesList, $module)) {
+        if (! $this->validationExactMatch($modulesList, $module)) {
 
-            if ($this->validateSimilarMatches($modulesList, $module))  return true;
+            if ($this->validateSimilarMatches($modulesList, $module)) {
+                return true;
+            }
+
             return false;
         }
 
         if (($modules[$module]['active'] ?? false) !== true) {
             $this->line("<fg=yellow;options=bold>{$module} is not active</>");
         }
+
         return true;
     }
 
@@ -136,8 +140,11 @@ trait ModuleValidationGeneratorTrait
             : [$name];
 
         foreach ($candidates as $candidate) {
-            if (isset($this->reservedNamesLookup()[strtolower($candidate)]))  return true;
+            if (isset($this->reservedNamesLookup()[strtolower($candidate)])) {
+                return true;
+            }
         }
+
         return false;
     }
 
@@ -158,15 +165,15 @@ trait ModuleValidationGeneratorTrait
     protected function checkForce(string $path): bool
     {
         if ($this->alreadyExists($path)) {
-            if (!$this->hasOption('force') || !$this->option('force')) {
-                $this->components->error($this->type . ' already exists in ' . $path . '.');
+            if (! $this->hasOption('force') || ! $this->option('force')) {
+                $this->components->error($this->type.' already exists in '.$path.'.');
+
                 return false;
             }
         }
 
         return true;
     }
-
 
     /**
      * Check if the given name matches any module name exactly.
@@ -188,6 +195,7 @@ trait ModuleValidationGeneratorTrait
 
         if ($similarModule && $this->confirm("Did you mean '{$similarModule}'?")) {
             $this->input->setArgument('module', $similarModule);
+
             return true;
         }
 

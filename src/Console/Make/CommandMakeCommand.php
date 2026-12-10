@@ -28,15 +28,12 @@ class CommandMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Console command';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -53,6 +50,7 @@ class CommandMakeCommand extends GeneratorModuleCommand
      * set replacements
      *
      * @return array [string $searchable , string $replace ]
+     *
      * @throws InvalidArgumentException
      */
     protected function replacements(): array
@@ -70,8 +68,6 @@ class CommandMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

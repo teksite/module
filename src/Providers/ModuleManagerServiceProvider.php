@@ -21,16 +21,14 @@ class ModuleManagerServiceProvider extends ServiceProvider
 
     public function boot(): void {}
 
-    /**
-     * @param ModuleRegistry $registry
-     * @return void
-     */
     public function registerSteward(ModuleRegistry $registry): void
     {
-        if (!$registry->isStewardInstalled()) return;
+        if (! $registry->isStewardInstalled()) {
+            return;
+        }
 
         $this->registerProvider(
-            (string)config('modules.steward.steward_provider', '\\Lareon\\Steward\\App\\Providers\\StewardServiceProvider'),
+            (string) config('modules.steward.steward_provider', '\\Lareon\\Steward\\App\\Providers\\StewardServiceProvider'),
             'Steward',
         );
     }
@@ -49,11 +47,11 @@ class ModuleManagerServiceProvider extends ServiceProvider
         }
     }
 
-
     private function registerProvider(string $provider, string $module): void
     {
-        if ($provider === '' || !class_exists($provider) || !is_subclass_of($provider, ServiceProvider::class)) {
+        if ($provider === '' || ! class_exists($provider) || ! is_subclass_of($provider, ServiceProvider::class)) {
             logger()->warning("Module [{$module}] was skipped: its provider [{$provider}] is missing or is not a service provider.");
+
             return;
         }
 

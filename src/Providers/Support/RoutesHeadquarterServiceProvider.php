@@ -8,7 +8,6 @@ use Teksite\Module\Enums\ModuleType;
 
 class RoutesHeadquarterServiceProvider extends ServiceProvider
 {
-
     /**
      * Route files that exist, per routes directory. Listing a directory once
      * replaces one file_exists() call for every configured route file.
@@ -22,7 +21,9 @@ class RoutesHeadquarterServiceProvider extends ServiceProvider
      */
     public function map(): void
     {
-        if (!is_steward_installed()) return;
+        if (! is_steward_installed()) {
+            return;
+        }
 
         $hq = (array) config('module-hq', []);
 
@@ -33,7 +34,9 @@ class RoutesHeadquarterServiceProvider extends ServiceProvider
         $this->mappingBroadcastChannels((array) ($steward['broadcast'] ?? []), 'steward');
 
         foreach (module_registry()->enabled() as $definition) {
-            if ($definition->type !== ModuleType::StewardManaged)  continue;
+            if ($definition->type !== ModuleType::StewardManaged) {
+                continue;
+            }
 
             $this->mappingRoutes((array) ($managed['routes'] ?? []), $definition->name);
             $this->mappingBroadcastChannels((array) ($managed['broadcast'] ?? []), $definition->name);
@@ -43,21 +46,24 @@ class RoutesHeadquarterServiceProvider extends ServiceProvider
     protected function mappingRoutes(array $routsArray, $module): void
     {
         foreach ($routsArray as $route) {
-            if (empty($route['path']) || !$this->routeFileExists($module, $route['path'])) continue;
+            if (empty($route['path']) || ! $this->routeFileExists($module, $route['path'])) {
+                continue;
+            }
 
             Route::middleware($route['middleware'] ?? [])
-                 ->prefix($route['prefix'] ?? '')
-                 ->name($route['name'] ?? '')
-                 ->namespace($route['namespace'] ?? null)
-                 ->domain($route['domain'] ?? null)
-                 ->group($this->routeFilePath($module, $route['path']));
+                ->prefix($route['prefix'] ?? '')
+                ->name($route['name'] ?? '')
+                ->namespace($route['namespace'] ?? null)
+                ->domain($route['domain'] ?? null)
+                ->group($this->routeFilePath($module, $route['path']));
         }
     }
 
-
     protected function mappingBroadcastChannels(array $channelFiles, string $module): void
     {
-        if (!isBroadcastingInstalled())return;
+        if (! isBroadcastingInstalled()) {
+            return;
+        }
 
         foreach ($channelFiles as $channelFile) {
             if ($this->routeFileExists($module, $channelFile)) {

@@ -25,15 +25,12 @@ class ControllerMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Controller';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws Exception
      */
     protected function getStub(): string
@@ -41,7 +38,7 @@ class ControllerMakeCommand extends GeneratorModuleCommand
         $stub = null;
 
         if ($type = $this->option('type')) {
-            if (!is_string($type) || preg_match('/^[A-Za-z]+(\.[A-Za-z]+)*$/', $type) !== 1) {
+            if (! is_string($type) || preg_match('/^[A-Za-z]+(\.[A-Za-z]+)*$/', $type) !== 1) {
                 throw new InvalidArgumentException('The --type option may only contain letters and dots.');
             }
 
@@ -62,7 +59,7 @@ class ControllerMakeCommand extends GeneratorModuleCommand
 
         if ($this->option('api') && is_null($stub)) {
             $stub = 'stubs/controller/controller.api.stub';
-        } elseif ($this->option('api') && !is_null($stub) && !$this->option('invokable')) {
+        } elseif ($this->option('api') && ! is_null($stub) && ! $this->option('invokable')) {
             $stub = str_replace('.stub', '.api.stub', $stub);
         }
 
@@ -80,37 +77,42 @@ class ControllerMakeCommand extends GeneratorModuleCommand
      * set replacements
      *
      * @return array [string $searchable , string $replace ]
+     *
      * @throws Exception
      */
     protected function replacements(): array
     {
         $replace = [];
 
-        if ($this->option('parent')) $replace = $this->buildParentReplacements();
+        if ($this->option('parent')) {
+            $replace = $this->buildParentReplacements();
+        }
 
-        if ($this->option('model'))$replace = array_merge($replace, $this->modelNameReplaces('controller', true));
+        if ($this->option('model')) {
+            $replace = array_merge($replace, $this->modelNameReplaces('controller', true));
+        }
 
-        if ($this->option('creatable')) $replace['abort(404);'] = '//';
+        if ($this->option('creatable')) {
+            $replace['abort(404);'] = '//';
+        }
 
         $baseControllerExists = file_exists($this->module_path($this->getModuleInput(), 'app/Http/Controllers/Controller.php', true));
 
         if ($baseControllerExists) {
-            $replace["{{ rootNamespace }}"] = $this->module_namespace($this->getModuleInput(), 'App\\');
+            $replace['{{ rootNamespace }}'] = $this->module_namespace($this->getModuleInput(), 'App\\');
         } else {
             $replace[' extends Controller'] = '';
             $replace["use {{ rootNamespace }}Http\Controllers\Controller;\n"] = '';
             $replace["use {{ rootNamespace }}\\Http\\Controllers\\Controller;\n"] = '';
         }
 
-        $requestBase = $replace['{{ model }}'] ?? preg_replace('/Controller$/', '', (string)$this->filename);
+        $requestBase = $replace['{{ model }}'] ?? preg_replace('/Controller$/', '', (string) $this->filename);
 
         return array_merge($replace, $this->buildFormRequestReplacements($replace, $requestBase));
     }
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -139,28 +141,28 @@ class ControllerMakeCommand extends GeneratorModuleCommand
             throw new InvalidArgumentException('Model name contains invalid characters.');
         }
 
-        return (string)$this->qualifyModel($model);
+        return (string) $this->qualifyModel($model);
     }
 
     protected function buildParentReplacements(): array
     {
-        $parentModelClass = $this->parseModel((string)$this->option('parent'));
+        $parentModelClass = $this->parseModel((string) $this->option('parent'));
 
-        if (!class_exists($parentModelClass) &&
+        if (! class_exists($parentModelClass) &&
             $this->confirm("A {$parentModelClass} model does not exist. Do you want to generate it?", true)) {
             $this->call('module:make-model', ['name' => class_basename($parentModelClass), 'module' => $this->getModuleInput()]);
         }
 
         return [
-            'ParentDummyFullModelClass'   => $parentModelClass,
+            'ParentDummyFullModelClass' => $parentModelClass,
             '{{ namespacedParentModel }}' => $parentModelClass,
-            '{{namespacedParentModel}}'   => $parentModelClass,
-            'ParentDummyModelClass'       => class_basename($parentModelClass),
-            '{{ parentModel }}'           => class_basename($parentModelClass),
-            '{{parentModel}}'             => class_basename($parentModelClass),
-            'ParentDummyModelVariable'    => lcfirst(class_basename($parentModelClass)),
-            '{{ parentModelVariable }}'   => lcfirst(class_basename($parentModelClass)),
-            '{{parentModelVariable}}'     => lcfirst(class_basename($parentModelClass)),
+            '{{namespacedParentModel}}' => $parentModelClass,
+            'ParentDummyModelClass' => class_basename($parentModelClass),
+            '{{ parentModel }}' => class_basename($parentModelClass),
+            '{{parentModel}}' => class_basename($parentModelClass),
+            'ParentDummyModelVariable' => lcfirst(class_basename($parentModelClass)),
+            '{{ parentModelVariable }}' => lcfirst(class_basename($parentModelClass)),
+            '{{parentModelVariable}}' => lcfirst(class_basename($parentModelClass)),
         ];
     }
 
@@ -169,12 +171,12 @@ class ControllerMakeCommand extends GeneratorModuleCommand
      */
     protected function buildFormRequestReplacements(array $replace, $modelClass): array
     {
-        [$namespace, $storeRequestClass, $updateRequestClass] = ['Illuminate\\Http', 'Request', 'Request',];
+        [$namespace, $storeRequestClass, $updateRequestClass] = ['Illuminate\\Http', 'Request', 'Request'];
 
         if ($this->option('requests')) {
             $namespace = $this->module_namespace($this->getModuleInput()).'\\App\\Http\\Requests';
 
-            [$storeRequestClass, $updateRequestClass] = $this->generateFormRequests($modelClass,);
+            [$storeRequestClass, $updateRequestClass] = $this->generateFormRequests($modelClass);
         }
 
         $namespacedRequests = $namespace.'\\'.$storeRequestClass.';';
@@ -184,24 +186,21 @@ class ControllerMakeCommand extends GeneratorModuleCommand
         }
 
         return array_merge($replace, [
-            '{{ storeRequest }}'            => $storeRequestClass,
-            '{{storeRequest}}'              => $storeRequestClass,
-            '{{ updateRequest }}'           => $updateRequestClass,
-            '{{updateRequest}}'             => $updateRequestClass,
-            '{{ namespacedStoreRequest }}'  => $namespace.'\\'.$storeRequestClass,
-            '{{namespacedStoreRequest}}'    => $namespace.'\\'.$storeRequestClass,
+            '{{ storeRequest }}' => $storeRequestClass,
+            '{{storeRequest}}' => $storeRequestClass,
+            '{{ updateRequest }}' => $updateRequestClass,
+            '{{updateRequest}}' => $updateRequestClass,
+            '{{ namespacedStoreRequest }}' => $namespace.'\\'.$storeRequestClass,
+            '{{namespacedStoreRequest}}' => $namespace.'\\'.$storeRequestClass,
             '{{ namespacedUpdateRequest }}' => $namespace.'\\'.$updateRequestClass,
-            '{{namespacedUpdateRequest}}'   => $namespace.'\\'.$updateRequestClass,
-            '{{ namespacedRequests }}'      => $namespacedRequests,
-            '{{namespacedRequests}}'        => $namespacedRequests,
+            '{{namespacedUpdateRequest}}' => $namespace.'\\'.$updateRequestClass,
+            '{{ namespacedRequests }}' => $namespacedRequests,
+            '{{namespacedRequests}}' => $namespacedRequests,
         ]);
     }
 
     /**
      * Generate the form requests for the given model and classes.
-     *
-     * @param string $modelClass
-     * @return array
      */
     protected function generateFormRequests(string $modelClass): array
     {

@@ -36,11 +36,13 @@ final class ManifestCache
     {
         $path = $this->path();
 
-        if (!is_file($path)) return null;
+        if (! is_file($path)) {
+            return null;
+        }
 
         $data = require $path;
 
-        if (!is_array($data) || ($data['version'] ?? null) !== self::VERSION || !is_array($data['modules'] ?? null)) {
+        if (! is_array($data) || ($data['version'] ?? null) !== self::VERSION || ! is_array($data['modules'] ?? null)) {
             return null;
         }
 
@@ -48,7 +50,7 @@ final class ManifestCache
     }
 
     /**
-     * @param array<string, mixed> $manifest
+     * @param  array<string, mixed>  $manifest
      */
     public function write(array $manifest): void
     {

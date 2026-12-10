@@ -2,12 +2,10 @@
 
 namespace Teksite\Module\Console\Make;
 
-use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
 
 class SeederMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -24,15 +22,12 @@ class SeederMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Seeder';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -57,8 +52,6 @@ class SeederMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

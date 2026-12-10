@@ -2,14 +2,13 @@
 
 namespace Teksite\Module\Console\Make;
 
-use Illuminate\Support\Stringable;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Teksite\Module\Console\GeneratorModuleCommand;
 use Teksite\Module\Console\Make\traits\CreatesModuleMatchingTest;
-use function Laravel\Prompts\confirm;
 
+use function Laravel\Prompts\confirm;
 
 class ExceptionMakeCommand extends GeneratorModuleCommand
 {
@@ -31,15 +30,12 @@ class ExceptionMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Exception';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -72,8 +68,6 @@ class ExceptionMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -84,10 +78,11 @@ class ExceptionMakeCommand extends GeneratorModuleCommand
         ];
     }
 
-
     protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output): void
     {
-        if ($this->didReceiveOptions($input))  return;
+        if ($this->didReceiveOptions($input)) {
+            return;
+        }
 
         $input->setOption('report', confirm('Should the exception have a report method?', default: false));
         $input->setOption('render', confirm('Should the exception have a render method?', default: false));

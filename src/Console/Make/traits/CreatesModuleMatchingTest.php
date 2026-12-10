@@ -27,29 +27,31 @@ trait CreatesModuleMatchingTest
     /**
      * Create the matching test case if requested.
      *
-     * @param string $path file path relative to the project root, e.g. lareon/modules/Blog/app/Models/Post.php
-     * @return bool
+     * @param  string  $path  file path relative to the project root, e.g. lareon/modules/Blog/app/Models/Post.php
+     *
      * @throws Exception
      */
     protected function handleTestCreation(string $path): bool
     {
-        if (!$this->option('test') && !$this->option('pest') && !$this->option('phpunit')) return false;
+        if (! $this->option('test') && ! $this->option('pest') && ! $this->option('phpunit')) {
+            return false;
+        }
 
-        $appDirectory = normalizeSlashPath((string)modulePath($this->getModuleInput(), 'app', false)).DIRECTORY_SEPARATOR;
+        $appDirectory = normalizeSlashPath((string) modulePath($this->getModuleInput(), 'app', false)).DIRECTORY_SEPARATOR;
 
-        $name = Str::of(normalizeSlashPath((string)$path))
-                   ->after($appDirectory)
-                   ->beforeLast('.php')
-                   ->append('Test')
-                   ->replace('\\', '/')
-                   ->toString();
+        $name = Str::of(normalizeSlashPath((string) $path))
+            ->after($appDirectory)
+            ->beforeLast('.php')
+            ->append('Test')
+            ->replace('\\', '/')
+            ->toString();
 
         return $this->call('module:make-test', [
-                'name'      => $name,
-                'module'    => $this->getModuleInput(),
-                '--pest'    => $this->option('pest'),
-                '--phpunit' => $this->option('phpunit'),
-                '--force'   => $this->hasOption('force') && $this->option('force'),
-            ]) === 0;
+            'name' => $name,
+            'module' => $this->getModuleInput(),
+            '--pest' => $this->option('pest'),
+            '--phpunit' => $this->option('phpunit'),
+            '--force' => $this->hasOption('force') && $this->option('force'),
+        ]) === 0;
     }
 }

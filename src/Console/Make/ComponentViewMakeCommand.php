@@ -30,8 +30,6 @@ class ComponentViewMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Component';
 
@@ -40,7 +38,6 @@ class ComponentViewMakeCommand extends GeneratorModuleCommand
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws Exception
      */
     protected function getStub(): string
@@ -61,7 +58,7 @@ class ComponentViewMakeCommand extends GeneratorModuleCommand
      * Component views are kebab-cased, like the view name the component class
      * renders (see ComponentMakeCommand).
      */
-    protected function resolveFilename(string $filename,): string
+    protected function resolveFilename(string $filename): string
     {
         return Str::kebab($filename);
     }
@@ -71,7 +68,7 @@ class ComponentViewMakeCommand extends GeneratorModuleCommand
      *
      * @throws InvalidArgumentException
      */
-    protected function addExtensionToFilename(string $filename,): string
+    protected function addExtensionToFilename(string $filename): string
     {
         $extension = ltrim((string) ($this->option('extension') ?: 'blade.php'), '.');
 
@@ -91,14 +88,12 @@ class ComponentViewMakeCommand extends GeneratorModuleCommand
     {
         return [
             '{{ quote }}' => Inspiring::quotes()->random(),
-            '{{quote}}'   => Inspiring::quotes()->random(),
+            '{{quote}}' => Inspiring::quotes()->random(),
         ];
     }
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

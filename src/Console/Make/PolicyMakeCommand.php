@@ -2,17 +2,16 @@
 
 namespace Teksite\Module\Console\Make;
 
-use Illuminate\Support\Str;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Teksite\Module\Console\GeneratorModuleCommand;
 use Teksite\Module\Contract\PromptsForMissingInput;
+
 use function Laravel\Prompts\suggest;
 
 class PolicyMakeCommand extends GeneratorModuleCommand implements PromptsForMissingInput
 {
-
     /**
      * The console command name.
      *
@@ -29,15 +28,12 @@ class PolicyMakeCommand extends GeneratorModuleCommand implements PromptsForMiss
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Policy';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -62,13 +58,11 @@ class PolicyMakeCommand extends GeneratorModuleCommand implements PromptsForMiss
         $modelReplacements = $this->option('model') ? $this->modelNameReplaces() : [];
         $userReplacements = $this->userNameReplaces();
 
-        return [...$modelReplacements, ...$userReplacements,];
+        return [...$modelReplacements, ...$userReplacements];
     }
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -79,12 +73,16 @@ class PolicyMakeCommand extends GeneratorModuleCommand implements PromptsForMiss
         ];
     }
 
-    protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output,): void
+    protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output): void
     {
-        if ($this->isReservedName($this->getNameInput()) || $this->didReceiveOptions($input)) return;
+        if ($this->isReservedName($this->getNameInput()) || $this->didReceiveOptions($input)) {
+            return;
+        }
 
         $model = suggest('What model should this policy apply to? (Optional)', $this->findAvailableModels());
 
-        if ($model) $input->setOption('model', $model);
+        if ($model) {
+            $input->setOption('model', $model);
+        }
     }
 }

@@ -8,7 +8,6 @@ use Teksite\Module\Console\GeneratorModuleCommand;
 
 class ModelMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -25,22 +24,23 @@ class ModelMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Model';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
     {
-        if ($this->option('pivot')) return $this->resolveStubPath('stubs/model.pivot.stub');
+        if ($this->option('pivot')) {
+            return $this->resolveStubPath('stubs/model.pivot.stub');
+        }
 
-        if ($this->option('morph-pivot')) return $this->resolveStubPath('stubs/model.morph-pivot.stub');
+        if ($this->option('morph-pivot')) {
+            return $this->resolveStubPath('stubs/model.morph-pivot.stub');
+        }
 
         return $this->resolveStubPath('stubs/model.stub');
     }
@@ -54,6 +54,7 @@ class ModelMakeCommand extends GeneratorModuleCommand
      * set replacements
      *
      * @return array [string $searchable , string $replace ]
+     *
      * @throws \Exception
      */
     protected function replacements(): array
@@ -82,8 +83,6 @@ class ModelMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -116,14 +115,17 @@ class ModelMakeCommand extends GeneratorModuleCommand
             $this->input->setOption('resource', true);
         }
 
-        if ($this->option('factory')) $this->createFactory();
+        if ($this->option('factory')) {
+            $this->createFactory();
+        }
 
+        if ($this->option('migration')) {
+            $this->createMigration();
+        }
 
-        if ($this->option('migration')) $this->createMigration();
-
-
-        if ($this->option('seed')) $this->createSeeder();
-
+        if ($this->option('seed')) {
+            $this->createSeeder();
+        }
 
         if ($this->option('controller') || $this->option('resource') || $this->option('api')) {
             $this->createController();
@@ -131,55 +133,53 @@ class ModelMakeCommand extends GeneratorModuleCommand
             $this->createFormRequests();
         }
 
-        if ($this->option('policy')) $this->createPolicy();
+        if ($this->option('policy')) {
+            $this->createPolicy();
+        }
 
     }
 
     /**
      * Create a model factory for the model.
-     *
-     * @return void
      */
     protected function createFactory(): void
     {
         $factory = Str::studly($this->getNameInput());
 
         $this->call('module:make-factory', [
-            'name'    => "{$factory}Factory",
-            'module'  => $this->getModuleInput(),
+            'name' => "{$factory}Factory",
+            'module' => $this->getModuleInput(),
             '--model' => $this->filename,
         ]);
     }
 
     /**
      * Create a migration file for the model.
-     *
-     * @return void
      */
     protected function createMigration(): void
     {
         $table = Str::snake(Str::pluralStudly(class_basename($this->getNameInput())));
 
-        if ($this->option('pivot')) $table = Str::singular($table);
+        if ($this->option('pivot')) {
+            $table = Str::singular($table);
+        }
 
         $this->call('module:make-migration', [
-            'name'     => "create_{$table}_table",
-            'module'   => $this->getModuleInput(),
+            'name' => "create_{$table}_table",
+            'module' => $this->getModuleInput(),
             '--create' => $table,
         ]);
     }
 
     /**
      * Create a seeder file for the model.
-     *
-     * @return void
      */
     protected function createSeeder(): void
     {
         $seeder = Str::studly(class_basename($this->getNameInput()));
 
         $this->call('module:make-seeder', [
-            'name'   => "{$seeder}Seeder",
+            'name' => "{$seeder}Seeder",
             'module' => $this->getModuleInput(),
 
         ]);
@@ -187,8 +187,6 @@ class ModelMakeCommand extends GeneratorModuleCommand
 
     /**
      * Create a controller for the model.
-     *
-     * @return void
      */
     protected function createController(): void
     {
@@ -197,30 +195,28 @@ class ModelMakeCommand extends GeneratorModuleCommand
         $modelName = $this->filename;
 
         $this->call('module:make-controller', array_filter([
-            'name'       => "{$controller}Controller",
-            'module'     => $this->getModuleInput(),
-            '--model'    => $this->option('resource') || $this->option('api') ? $modelName : null,
-            '--api'      => $this->option('api'),
+            'name' => "{$controller}Controller",
+            'module' => $this->getModuleInput(),
+            '--model' => $this->option('resource') || $this->option('api') ? $modelName : null,
+            '--api' => $this->option('api'),
             '--requests' => $this->option('requests') || $this->option('all'),
         ]));
     }
 
     /**
      * Create the form requests for the model.
-     *
-     * @return void
      */
     protected function createFormRequests(): void
     {
         $request = Str::studly(class_basename($this->getNameInput()));
 
         $this->call('module:make-request', [
-            'name'   => "Store{$request}Request",
+            'name' => "Store{$request}Request",
             'module' => $this->getModuleInput(),
         ]);
 
         $this->call('module:make-request', [
-            'name'   => "Update{$request}Request",
+            'name' => "Update{$request}Request",
             'module' => $this->getModuleInput(),
         ]);
     }
@@ -235,8 +231,8 @@ class ModelMakeCommand extends GeneratorModuleCommand
         $policy = Str::studly(class_basename($this->getNameInput()));
 
         $this->call('module:make-policy', [
-            'name'    => "{$policy}Policy",
-            'module'  => $this->getModuleInput(),
+            'name' => "{$policy}Policy",
+            'module' => $this->getModuleInput(),
             '--model' => $this->filename,
         ]);
     }

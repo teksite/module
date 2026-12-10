@@ -24,7 +24,7 @@ final class GeneratorHardeningTest extends TestCase
         ], JSON_THROW_ON_ERROR));
 
         $this->artisan('module:make-provider', ['name' => 'ExtraServiceProvider', 'module' => 'Blog'])
-             ->assertExitCode(1);
+            ->assertExitCode(1);
 
         self::assertFileDoesNotExist(module_path('Blog', 'app/Providers/ExtraServiceProvider.php'));
     }
@@ -36,7 +36,7 @@ final class GeneratorHardeningTest extends TestCase
         ], JSON_THROW_ON_ERROR));
 
         $this->artisan('module:make-provider', ['name' => 'ExtraServiceProvider', 'module' => 'Blog'])
-             ->assertExitCode(1);
+            ->assertExitCode(1);
 
         self::assertFileDoesNotExist(module_path('Blog', 'app/Providers/ExtraServiceProvider.php'));
     }
@@ -46,36 +46,35 @@ final class GeneratorHardeningTest extends TestCase
         File::delete(module_path('Blog', 'composer.json'));
 
         $this->artisan('module:make-provider', ['name' => 'ExtraServiceProvider', 'module' => 'Blog'])
-             ->assertExitCode(1);
+            ->assertExitCode(1);
     }
 
     public function test_an_invalid_view_extension_fails_cleanly(): void
     {
         $this->artisan('module:make-view', ['name' => 'home', 'module' => 'Blog', '--extension' => '../x'])
-             ->assertExitCode(1);
+            ->assertExitCode(1);
     }
 
     public function test_a_reserved_word_is_rejected_as_a_livewire_class_name(): void
     {
         $this->artisan('module:livewire', ['name' => 'list', 'module' => 'Blog', '--class' => true])
-             ->assertExitCode(1);
+            ->assertExitCode(1);
     }
 
     public function test_the_php_suffix_does_not_leak_into_the_factory_reference_of_a_model(): void
     {
         $this->artisan('module:make-model', ['name' => 'Post.php', 'module' => 'Blog', '--factory' => true])
-             ->assertExitCode(0);
+            ->assertExitCode(0);
 
-        $model = (string)file_get_contents(module_path('Blog', 'app/Models/Post.php'));
+        $model = (string) file_get_contents(module_path('Blog', 'app/Models/Post.php'));
 
         self::assertStringNotContainsString('.php', $model);
     }
 
-
     public function test_a_php_suffix_does_not_produce_a_misnamed_factory_file(): void
     {
         $this->artisan('module:make-model', ['name' => 'Post.php', 'module' => 'Blog', '--factory' => true])
-             ->assertExitCode(0);
+            ->assertExitCode(0);
 
         self::assertFileExists(module_path('Blog', 'database/factories/PostFactory.php'));
         self::assertFileDoesNotExist(module_path('Blog', 'database/factories/Post.phpFactory.php'));
@@ -84,7 +83,7 @@ final class GeneratorHardeningTest extends TestCase
     public function test_an_existing_mail_view_is_kept_without_force_and_replaced_with_it(): void
     {
         $this->artisan('module:make-mail', ['name' => 'Welcome', 'module' => 'Blog', '--markdown' => true])
-             ->assertExitCode(0);
+            ->assertExitCode(0);
 
         $view = module_view_path('Blog', true).DIRECTORY_SEPARATOR.'mail'.DIRECTORY_SEPARATOR.'welcome.blade.php';
 
@@ -94,14 +93,14 @@ final class GeneratorHardeningTest extends TestCase
         unlink(module_path('Blog', 'app/Mail/Welcome.php'));
 
         $this->artisan('module:make-mail', ['name' => 'Welcome', 'module' => 'Blog', '--markdown' => true])
-             ->assertExitCode(0);
+            ->assertExitCode(0);
 
         self::assertSame('custom content', file_get_contents($view));
 
         unlink(module_path('Blog', 'app/Mail/Welcome.php'));
 
         $this->artisan('module:make-mail', ['name' => 'Welcome', 'module' => 'Blog', '--markdown' => true, '--force' => true])
-             ->assertExitCode(0);
+            ->assertExitCode(0);
 
         self::assertNotSame('custom content', file_get_contents($view));
     }
@@ -116,14 +115,14 @@ final class GeneratorHardeningTest extends TestCase
         File::deleteDirectory($views);
         File::ensureDirectoryExists(dirname($views));
 
-        if (!@symlink($outside, $views)) {
+        if (! @symlink($outside, $views)) {
             File::deleteDirectory($outside);
             self::markTestSkipped('Symlinks are not available in this environment.');
         }
 
         try {
             $this->artisan('module:make-mail', ['name' => 'Welcome', 'module' => 'Blog', '--markdown' => true])
-                 ->assertExitCode(1);
+                ->assertExitCode(1);
 
             self::assertSame([], glob($outside.'/*') ?: []);
         } finally {
@@ -136,9 +135,9 @@ final class GeneratorHardeningTest extends TestCase
     public function test_a_component_view_is_written_where_the_component_class_looks_for_it(): void
     {
         $this->artisan('module:make-component', ['name' => 'Alert', 'module' => 'Blog'])
-             ->assertExitCode(0);
+            ->assertExitCode(0);
 
-        $class = (string)file_get_contents(module_path('Blog', 'app/View/Components/Alert.php'));
+        $class = (string) file_get_contents(module_path('Blog', 'app/View/Components/Alert.php'));
 
         self::assertStringContainsString('blog::components.alert', $class);
         self::assertFileExists(module_view_path('Blog', true).DIRECTORY_SEPARATOR.'components'.DIRECTORY_SEPARATOR.'alert.blade.php');
@@ -147,8 +146,8 @@ final class GeneratorHardeningTest extends TestCase
     public function test_a_migration_table_with_a_quote_is_rejected(): void
     {
         $this->artisan('module:make-migration', [
-            'name'     => 'create_posts_table',
-            'module'   => 'Blog',
+            'name' => 'create_posts_table',
+            'module' => 'Blog',
             '--create' => "posts'); evil(); //",
         ])->assertExitCode(1);
     }
@@ -156,13 +155,13 @@ final class GeneratorHardeningTest extends TestCase
     public function test_a_migration_name_with_unsafe_characters_is_rejected(): void
     {
         $this->artisan('module:make-migration', ['name' => 'create posts.table', 'module' => 'Blog'])
-             ->assertExitCode(1);
+            ->assertExitCode(1);
     }
 
     public function test_the_config_make_alias_reaches_this_package(): void
     {
         $this->artisan('config:make', ['name' => 'extra', 'module' => 'Blog'])
-             ->assertExitCode(0);
+            ->assertExitCode(0);
 
         self::assertFileExists(module_path('Blog', 'config/extra.php'));
 

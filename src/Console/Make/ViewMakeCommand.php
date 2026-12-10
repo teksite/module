@@ -28,8 +28,6 @@ class ViewMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'View';
 
@@ -38,7 +36,6 @@ class ViewMakeCommand extends GeneratorModuleCommand
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -52,10 +49,9 @@ class ViewMakeCommand extends GeneratorModuleCommand
     }
 
     /**
-     *
      * @throws InvalidArgumentException
      */
-    protected function addExtensionToFilename(string $filename,): string
+    protected function addExtensionToFilename(string $filename): string
     {
         $extension = ltrim((string) ($this->option('extension') ?: 'blade.php'), '.');
 
@@ -77,14 +73,12 @@ class ViewMakeCommand extends GeneratorModuleCommand
 
         return [
             '{{ quote }}' => $quote,
-            '{{quote}}'   => $quote,
+            '{{quote}}' => $quote,
         ];
     }
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teksite\Module\Providers\Support\Concerns;
 
 use Exception;
@@ -23,7 +22,9 @@ trait RegistersModuleResources
 
     protected function registerCommandSchedules(): void
     {
-        if (!method_exists($this, 'configureSchedules')) return;
+        if (! method_exists($this, 'configureSchedules')) {
+            return;
+        }
 
         $this->app->booted(function (): void {
             $this->configureSchedules($this->app->make(Schedule::class));
@@ -81,7 +82,6 @@ trait RegistersModuleResources
         });
     }
 
-
     /**
      * Register the Livewire components of a module under its name:
      * <livewire:blog::post.create />.
@@ -96,7 +96,9 @@ trait RegistersModuleResources
      */
     protected function loadModuleLivewire(string $module, string $lower): void
     {
-        if (!config('modules.livewire.enable', true)) return;
+        if (! config('modules.livewire.enable', true)) {
+            return;
+        }
 
         $compiled = module_registry()->find($module)?->livewire;
 
@@ -106,7 +108,9 @@ trait RegistersModuleResources
             $hasClasses = $compiled['class_dir'] ?? is_dir($paths['class_dir']);
             $hasViews = $compiled['view_dir'] ?? is_dir($paths['view_dir']);
 
-            if (!$hasClasses && !$hasViews) return;
+            if (! $hasClasses && ! $hasViews) {
+                return;
+            }
 
             if (method_exists($manager, 'addNamespace')) {
                 $manager->addNamespace(
@@ -120,7 +124,7 @@ trait RegistersModuleResources
                 return;
             }
 
-            $components = $compiled['components'] ?? LivewireComponentFinder::find($paths['class_dir'], $paths['class_namespace'], (array)config('modules.livewire.exclude', []));
+            $components = $compiled['components'] ?? LivewireComponentFinder::find($paths['class_dir'], $paths['class_namespace'], (array) config('modules.livewire.exclude', []));
 
             foreach ($components as $name => $class) {
                 $manager->component($lower.'::'.$name, $class);
@@ -141,7 +145,7 @@ trait RegistersModuleResources
      */
     private function moduleConfigPath(string $module, string $scope): string
     {
-        return (string)modulePath($module, modules_setting($scope, 'config_path', 'config'), true);
+        return (string) modulePath($module, modules_setting($scope, 'config_path', 'config'), true);
     }
 
     /**

@@ -34,12 +34,16 @@ final class GeneratorSmokeTest extends TestCase
         $seen = [];
 
         foreach (Artisan::all() as $command) {
-            if (!$command instanceof GeneratorModuleCommand) continue;
+            if (! $command instanceof GeneratorModuleCommand) {
+                continue;
+            }
 
             // Artisan::all() also lists every alias, which would run the same command twice.
             $commandName = $command->getName();
 
-            if (isset($seen[$commandName])) continue;
+            if (isset($seen[$commandName])) {
+                continue;
+            }
 
             $seen[$commandName] = true;
 
@@ -48,12 +52,15 @@ final class GeneratorSmokeTest extends TestCase
 
             $arguments = ['module' => 'Blog', '--no-interaction' => true];
 
-            if ($command->getDefinition()->hasArgument('name')) $arguments['name'] = 'Smoke'.$index;
+            if ($command->getDefinition()->hasArgument('name')) {
+                $arguments['name'] = 'Smoke'.$index;
+            }
 
             try {
                 Artisan::call($commandName, $arguments);
             } catch (Throwable $exception) {
                 $problems[] = "{$commandName} threw ".$exception::class.': '.$exception->getMessage();
+
                 continue;
             }
 
@@ -74,7 +81,7 @@ final class GeneratorSmokeTest extends TestCase
     {
         return array_values(array_filter(
             module_php_files(module_path('Blog')),
-            static fn(string $file): bool => !str_ends_with($file, '.blade.php'),
+            static fn (string $file): bool => ! str_ends_with($file, '.blade.php'),
         ));
     }
 
@@ -83,7 +90,7 @@ final class GeneratorSmokeTest extends TestCase
      */
     private function inspect(string $command, string $relative): array
     {
-        $code = (string)file_get_contents(module_path('Blog', $relative));
+        $code = (string) file_get_contents(module_path('Blog', $relative));
         $problems = [];
 
         try {

@@ -7,7 +7,6 @@ use Teksite\Module\Console\GeneratorModuleCommand;
 
 class RequestMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -24,20 +23,19 @@ class RequestMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Request';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
     {
-        if (!$this->hasApiFormRequest()) return $this->resolveStubPath('stubs/request.stub');
+        if (! $this->hasApiFormRequest()) {
+            return $this->resolveStubPath('stubs/request.stub');
+        }
 
         return $this->option('api')
             ? $this->resolveStubPath('stubs/request.api.stub')
@@ -61,16 +59,16 @@ class RequestMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
         $options = [
-            ['force', 'f', InputOption::VALUE_NONE, "Create the class or file even if the {$this->type} already exists",],
+            ['force', 'f', InputOption::VALUE_NONE, "Create the class or file even if the {$this->type} already exists"],
         ];
 
-        if ($this->hasApiFormRequest()) $options[] = ['api', null, InputOption::VALUE_NONE, 'Generate an API form request class',];
+        if ($this->hasApiFormRequest()) {
+            $options[] = ['api', null, InputOption::VALUE_NONE, 'Generate an API form request class'];
+        }
 
         return $options;
     }

@@ -8,10 +8,8 @@ class SelfModuleServiceProvider extends BaseModuleServiceProvider
 {
     /**
      *  module type (self|steward)
-     *
-     * @var string
      */
-    protected string $type = "self";
+    protected string $type = 'self';
 
     /**
      * @throws Exception

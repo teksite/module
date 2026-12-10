@@ -26,20 +26,19 @@ class JobMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Job';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
     {
-        if ($this->option('batched')) return $this->resolveStubPath('stubs/job.batched.queued.stub');
+        if ($this->option('batched')) {
+            return $this->resolveStubPath('stubs/job.batched.queued.stub');
+        }
 
         return $this->option('sync')
             ? $this->resolveStubPath('stubs/job.stub')
@@ -63,8 +62,6 @@ class JobMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

@@ -26,20 +26,20 @@ class RepositoryMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Repository';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
     {
-        if ($this->option('crud')) return $this->resolveStubPath('stubs/repository.crud.stub');
+        if ($this->option('crud')) {
+            return $this->resolveStubPath('stubs/repository.crud.stub');
+        }
+
         return $this->resolveStubPath('stubs/repository.stub');
     }
 
@@ -60,8 +60,6 @@ class RepositoryMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

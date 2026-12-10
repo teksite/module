@@ -1,7 +1,5 @@
 <?php
 
-
-
 namespace Teksite\Module\Exception;
 
 use RuntimeException;

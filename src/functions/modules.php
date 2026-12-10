@@ -1,11 +1,13 @@
 <?php
 
+use Composer\InstalledVersions;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 use Teksite\Module\Registry\ModuleRegistry;
 
 // Registry access -----------------------------------------------------------
 
-if (!function_exists('module_registry')) {
+if (! function_exists('module_registry')) {
     /**
      * The module registry bound by the package service provider.
      */
@@ -15,30 +17,29 @@ if (!function_exists('module_registry')) {
     }
 }
 
-
 // modules helper function
 
-if (!function_exists('module_bootstrap_path')) {
+if (! function_exists('module_bootstrap_path')) {
     /**
      * get path of modules registration files
      */
     function module_bootstrap_path(): string
     {
-        return (string)config('modules.registration_modules_file', base_path('bootstrap/modules.php'));
+        return (string) config('modules.registration_modules_file', base_path('bootstrap/modules.php'));
     }
 }
 
-if (!function_exists('module_manifest_cache_path')) {
+if (! function_exists('module_manifest_cache_path')) {
     /**
      * get path of the compiled modules manifest (module:cache)
      */
     function module_manifest_cache_path(): string
     {
-        return (string)config('modules.cache_file', base_path('bootstrap/cache/modules.php'));
+        return (string) config('modules.cache_file', base_path('bootstrap/cache/modules.php'));
     }
 }
 
-if (!function_exists('reset_modules_cache')) {
+if (! function_exists('reset_modules_cache')) {
     /**
      * Forget the modules loaded in memory. Call this after changing the
      * registry file by hand so later reads in the same process see fresh data.
@@ -50,23 +51,24 @@ if (!function_exists('reset_modules_cache')) {
     }
 }
 
-if (!function_exists('get_modules_bootstrap')) {
+if (! function_exists('get_modules_bootstrap')) {
     /**
      * Get the raw array of installed modules, in load order.
      *
-     * @param bool $fresh force re-reading from disk
-     *
+     * @param  bool  $fresh  force re-reading from disk
      * @return array<string, array{provider: string, active: bool, type: string}>
      */
     function get_modules_bootstrap(bool $fresh = false): array
     {
-        if ($fresh) module_registry()->flush();
+        if ($fresh) {
+            module_registry()->flush();
+        }
 
         return module_registry()->raw();
     }
 }
 
-if (!function_exists('get_modules')) {
+if (! function_exists('get_modules')) {
     /**
      * get arrays of installed modules
      *
@@ -78,7 +80,7 @@ if (!function_exists('get_modules')) {
     }
 }
 
-if (!function_exists('get_module')) {
+if (! function_exists('get_module')) {
     /**
      * get data of the module
      */
@@ -88,7 +90,7 @@ if (!function_exists('get_module')) {
     }
 }
 
-if (!function_exists('get_modules_name')) {
+if (! function_exists('get_modules_name')) {
     /**
      * get array of registered module names
      *
@@ -100,7 +102,7 @@ if (!function_exists('get_modules_name')) {
     }
 }
 
-if (!function_exists('get_module_type')) {
+if (! function_exists('get_module_type')) {
     /**
      * @return string|null self|steward, null means not registered in the modules registry file
      */
@@ -110,35 +112,35 @@ if (!function_exists('get_module_type')) {
     }
 }
 
-if (!function_exists('get_modules_status')) {
+if (! function_exists('get_modules_status')) {
     /**
      * get arrays of modules and their activation status
      */
     function get_modules_status(): array
     {
-        return array_map(static fn(array $module): ?bool => $module['active'] ?? null, get_modules());
+        return array_map(static fn (array $module): ?bool => $module['active'] ?? null, get_modules());
     }
 }
 
-if (!function_exists('get_enabled_modules')) {
+if (! function_exists('get_enabled_modules')) {
     /**
      * get arrays of installed and enabled modules
      */
     function get_enabled_modules(bool $onlyName = false): array
     {
-        $modules = array_filter(get_modules(), static fn(array $data): bool => ($data['active'] ?? false) === true);
+        $modules = array_filter(get_modules(), static fn (array $data): bool => ($data['active'] ?? false) === true);
 
         return $onlyName ? array_keys($modules) : $modules;
     }
 }
 
-if (!function_exists('get_disabled_modules')) {
+if (! function_exists('get_disabled_modules')) {
     /**
      * get arrays of installed and disabled modules
      */
     function get_disabled_modules(bool $onlyName = false): array
     {
-        $modules = array_filter(get_modules(), static fn(array $data): bool => ($data['active'] ?? false) === false);
+        $modules = array_filter(get_modules(), static fn (array $data): bool => ($data['active'] ?? false) === false);
 
         return $onlyName ? array_keys($modules) : $modules;
     }
@@ -146,7 +148,7 @@ if (!function_exists('get_disabled_modules')) {
 
 // Settings --------------------------------------------------------------------
 
-if (!function_exists('modules_setting')) {
+if (! function_exists('modules_setting')) {
     /**
      * Read a string setting of the "module" or "steward" config block.
      *
@@ -162,7 +164,7 @@ if (!function_exists('modules_setting')) {
     }
 }
 
-if (!function_exists('module_php_files')) {
+if (! function_exists('module_php_files')) {
     /**
      * List the *.php files of a directory, relative to it and with
      * forward slashes, sorted so the result is deterministic.
@@ -171,7 +173,9 @@ if (!function_exists('module_php_files')) {
      */
     function module_php_files(string $directory): array
     {
-        if (!is_dir($directory)) return [];
+        if (! is_dir($directory)) {
+            return [];
+        }
 
         $root = rtrim($directory, '/\\');
         $files = [];
@@ -190,11 +194,11 @@ if (!function_exists('module_php_files')) {
     }
 }
 
-if (!function_exists('module_path')) {
+if (! function_exists('module_path')) {
     /**
-     * @param string|null $moduleName name of the module or module root path
-     * @param string|null $path       desired path
-     * @param bool        $absolute   absolute or relative from the project path
+     * @param  string|null  $moduleName  name of the module or module root path
+     * @param  string|null  $path  desired path
+     * @param  bool  $absolute  absolute or relative from the project path
      */
     function module_path(?string $moduleName = null, ?string $path = null, bool $absolute = true): ?string
     {
@@ -212,7 +216,7 @@ if (!function_exists('module_path')) {
 
 }
 
-if (!function_exists('module_namespace')) {
+if (! function_exists('module_namespace')) {
     /**
      * get namespace of module(s)
      */
@@ -222,12 +226,10 @@ if (!function_exists('module_namespace')) {
     }
 }
 
-if (!function_exists('module_view_path')) {
+if (! function_exists('module_view_path')) {
     /**
      * return module view path
      *
-     * @param string $modules
-     * @param bool   $absolute
      * @return string return string
      */
     function module_view_path(string $modules, bool $absolute = false): string
@@ -236,7 +238,7 @@ if (!function_exists('module_view_path')) {
     }
 }
 
-if (!function_exists('module_resource_path')) {
+if (! function_exists('module_resource_path')) {
     /**
      * return module resource path
      */
@@ -248,32 +250,36 @@ if (!function_exists('module_resource_path')) {
 
 // Livewire ------------------------------------------------------------------------
 
-if (!function_exists('livewire_major_version')) {
+if (! function_exists('livewire_major_version')) {
     /**
      * Major version of the installed Livewire (3 or 4), null when it is not installed.
      */
     function livewire_major_version(): ?int
     {
-        if (!class_exists(\Livewire\Livewire::class)) return null;
+        if (! class_exists(Livewire::class)) {
+            return null;
+        }
 
-        if (class_exists(\Composer\InstalledVersions::class) && \Composer\InstalledVersions::isInstalled('livewire/livewire')) {
-            $version = \Composer\InstalledVersions::getVersion('livewire/livewire');
+        if (class_exists(InstalledVersions::class) && InstalledVersions::isInstalled('livewire/livewire')) {
+            $version = InstalledVersions::getVersion('livewire/livewire');
 
             if (is_string($version) && preg_match('/^v?(\d+)\./', $version, $matches) === 1) {
                 return (int) $matches[1];
             }
         }
-        return method_exists(\Livewire\Livewire::getFacadeRoot(), 'addNamespace') ? 4 : 3;
+
+        return method_exists(Livewire::getFacadeRoot(), 'addNamespace') ? 4 : 3;
     }
 }
 
-if (!function_exists('module_livewire_paths')) {
+if (! function_exists('module_livewire_paths')) {
     /**
      * Where the Livewire parts of a module live.
      *
      * @return array{class_directory: string, view_directory: string, class_dir: string, view_dir: string, class_namespace: string, view_prefix: string}
-     *         "*_directory" is relative to the module, "*_dir" is absolute, "view_prefix" is the
-     *         dotted view name prefix inside the module view namespace ("livewire").
+     *                                                                                                                                                   "*_directory" is relative to the module, "*_dir" is absolute, "view_prefix" is the
+     *                                                                                                                                                   dotted view name prefix inside the module view namespace ("livewire").
+     *
      * @throws Exception
      */
     function module_livewire_paths(string $module): array
@@ -291,23 +297,23 @@ if (!function_exists('module_livewire_paths')) {
             : 'livewire';
 
         $classNamespace = moduleNamespace($module).'\\'.implode('\\', array_map(
-                static fn (string $segment): string => Str::studly($segment),
-                explode('/', $classDirectory),
-            ));
+            static fn (string $segment): string => Str::studly($segment),
+            explode('/', $classDirectory),
+        ));
 
         return [
             'class_directory' => $classDirectory,
-            'view_directory'  => $viewDirectory,
-            'class_dir'       => (string) modulePath($module, $classDirectory, true),
-            'view_dir'        => (string) modulePath($module, $viewDirectory, true),
+            'view_directory' => $viewDirectory,
+            'class_dir' => (string) modulePath($module, $classDirectory, true),
+            'view_dir' => (string) modulePath($module, $viewDirectory, true),
             'class_namespace' => $classNamespace,
-            'view_prefix'     => str_replace('/', '.', $prefix),
+            'view_prefix' => str_replace('/', '.', $prefix),
         ];
     }
 }
 // Steward helpers ------------------------------------------------------------------
 
-if (!function_exists('is_steward_installed')) {
+if (! function_exists('is_steward_installed')) {
 
     /**
      * is steward installed and enabled or not
@@ -317,7 +323,7 @@ if (!function_exists('is_steward_installed')) {
         return module_registry()->isStewardInstalled();
     }
 }
-if (!function_exists('isStewardInstalled')) {
+if (! function_exists('isStewardInstalled')) {
 
     /**
      * is steward installed and enabled or not (use is_steward_installed)
@@ -330,24 +336,27 @@ if (!function_exists('isStewardInstalled')) {
     }
 }
 
-if (!function_exists('steward_data')) {
+if (! function_exists('steward_data')) {
     /**
      * get arrays of steward data and its activation status
      */
     function steward_data(): array
     {
-        if (!is_steward_installed()) return ['Steward' => ['provider' => null, 'active' => false, 'type' => null]];
+        if (! is_steward_installed()) {
+            return ['Steward' => ['provider' => null, 'active' => false, 'type' => null]];
+        }
+
         return [
             'Steward' => [
                 'provider' => config('modules.steward.steward_provider', 'Lareon\\Steward\\App\\Providers\\StewardServiceProvider'),
-                'active'   => true,
-                'type'     => 'steward',
+                'active' => true,
+                'type' => 'steward',
             ],
         ];
     }
 }
 
-if (!function_exists('steward_namespace')) {
+if (! function_exists('steward_namespace')) {
     /**
      * get namespace steward
      */
@@ -357,11 +366,10 @@ if (!function_exists('steward_namespace')) {
     }
 }
 
-if (!function_exists('steward_path')) {
+if (! function_exists('steward_path')) {
     /**
-     * @param string|null $path     desired sub path
-     * @param bool        $absolute absolute or relative to the project root
-     * @return string
+     * @param  string|null  $path  desired sub path
+     * @param  bool  $absolute  absolute or relative to the project root
      */
     function steward_path(?string $path = null, bool $absolute = true): string
     {
@@ -374,7 +382,7 @@ if (!function_exists('steward_path')) {
     }
 }
 
-if (!function_exists('steward_view_path')) {
+if (! function_exists('steward_view_path')) {
     /**
      * return steward resource path
      */
@@ -384,7 +392,7 @@ if (!function_exists('steward_view_path')) {
     }
 }
 
-if (!function_exists('steward_resource_path')) {
+if (! function_exists('steward_resource_path')) {
     /**
      *  return steward resource path
      */
@@ -394,10 +402,9 @@ if (!function_exists('steward_resource_path')) {
     }
 }
 
-
 // Steward and modules together -------------------------------------------------------
 
-if (!function_exists('getAllModules')) {
+if (! function_exists('getAllModules')) {
     /**
      * get arrays of modules and steward and their activation status
      */
@@ -405,35 +412,37 @@ if (!function_exists('getAllModules')) {
     {
         $modules = get_modules();
 
-        if (is_steward_installed()) $modules = steward_data() + $modules;
+        if (is_steward_installed()) {
+            $modules = steward_data() + $modules;
+        }
 
         return $onlyName ? array_keys($modules) : $modules;
     }
 }
 
-if (!function_exists('getEnabledModules')) {
+if (! function_exists('getEnabledModules')) {
     /**
      * get array of installed and enabled modules, including Steward
      */
     function getEnabledModules(bool $onlyName = false): array
     {
-        $modules = array_filter(getAllModules(), static fn(array $data): bool => ($data['active'] ?? false) === true);
+        $modules = array_filter(getAllModules(), static fn (array $data): bool => ($data['active'] ?? false) === true);
 
         return $onlyName ? array_keys($modules) : $modules;
     }
 }
 
-if (!function_exists('getModulesStatus')) {
+if (! function_exists('getModulesStatus')) {
     /**
      * get array of modules (including Steward) and their activation status
      */
     function getModulesStatus(): array
     {
-        return array_map(static fn(array $module): bool => $module['active'] ?? false, getAllModules());
+        return array_map(static fn (array $module): bool => $module['active'] ?? false, getAllModules());
     }
 }
 
-if (!function_exists('modulePath')) {
+if (! function_exists('modulePath')) {
     /**
      * return path for both modules or steward
      *
@@ -447,7 +456,7 @@ if (!function_exists('modulePath')) {
     }
 }
 
-if (!function_exists('moduleNamespace')) {
+if (! function_exists('moduleNamespace')) {
     /**
      * get namespace of a module or steward
      *
@@ -456,10 +465,9 @@ if (!function_exists('moduleNamespace')) {
     function moduleNamespace(?string $module = null, bool $throwOnSteward = true): ?string
     {
         return match (true) {
-            $module === 'Steward' && is_steward_installed()  => steward_namespace(),
-            $module === 'Steward' && !is_steward_installed() => $throwOnSteward ? throw new Exception('Steward is not installed') : null,
-            default                                          => module_namespace($module),
+            $module === 'Steward' && is_steward_installed() => steward_namespace(),
+            $module === 'Steward' && ! is_steward_installed() => $throwOnSteward ? throw new Exception('Steward is not installed') : null,
+            default => module_namespace($module),
         };
     }
 }
-

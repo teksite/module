@@ -27,26 +27,26 @@ class LogicMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Logic';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws Exception
      */
     protected function getStub(): string
     {
-        if ($this->option('crud')) return $this->resolveStubPath('stubs/logic.crud.stub');
+        if ($this->option('crud')) {
+            return $this->resolveStubPath('stubs/logic.crud.stub');
+        }
+
         return $this->resolveStubPath('stubs/logic.stub');
     }
 
     protected function path(): string
     {
-        return  'app/Logics';
+        return 'app/Logics';
     }
 
     /**
@@ -61,8 +61,6 @@ class LogicMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

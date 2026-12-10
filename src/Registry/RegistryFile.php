@@ -28,17 +28,21 @@ final readonly class RegistryFile
     {
         $path = $this->path();
 
-        if (!is_file($path)) return [];
+        if (! is_file($path)) {
+            return [];
+        }
 
         $data = require $path;
 
-        if (!is_array($data)) throw InvalidManifestException::registryFile($path);
+        if (! is_array($data)) {
+            throw InvalidManifestException::registryFile($path);
+        }
 
         return array_filter($data, 'is_array');
     }
 
     /**
-     * @param array<string, array<string, mixed>> $modules
+     * @param  array<string, array<string, mixed>>  $modules
      */
     public function write(array $modules): void
     {

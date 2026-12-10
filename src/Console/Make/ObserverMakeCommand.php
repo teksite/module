@@ -7,11 +7,11 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Teksite\Module\Console\GeneratorModuleCommand;
 use Teksite\Module\Contract\PromptsForMissingInput;
+
 use function Laravel\Prompts\suggest;
 
 class ObserverMakeCommand extends GeneratorModuleCommand implements PromptsForMissingInput
 {
-
     /**
      * The console command name.
      *
@@ -28,15 +28,12 @@ class ObserverMakeCommand extends GeneratorModuleCommand implements PromptsForMi
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Observer';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -63,8 +60,6 @@ class ObserverMakeCommand extends GeneratorModuleCommand implements PromptsForMi
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -74,12 +69,16 @@ class ObserverMakeCommand extends GeneratorModuleCommand implements PromptsForMi
         ];
     }
 
-    protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output,): void
+    protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output): void
     {
-        if ($this->isReservedName($this->getNameInput()) || $this->didReceiveOptions($input)) return;
+        if ($this->isReservedName($this->getNameInput()) || $this->didReceiveOptions($input)) {
+            return;
+        }
 
         $model = suggest('What model should be observed? (Optional)', $this->findAvailableModels());
 
-        if ($model) $input->setOption('model', $model);
+        if ($model) {
+            $input->setOption('model', $model);
+        }
     }
 }

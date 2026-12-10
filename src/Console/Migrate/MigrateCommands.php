@@ -5,12 +5,10 @@ namespace Teksite\Module\Console\Migrate;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\BasicMigrator;
-use Teksite\Module\Contract\MigrationContract;
 use Throwable;
 
 class MigrateCommands extends BasicMigrator
 {
-
     protected $name = 'module:migrate';
 
     protected $description = 'Run the database migrations for a specific module or all modules';
@@ -33,23 +31,24 @@ class MigrateCommands extends BasicMigrator
 
         $options = array_filter([
             'pretend' => $this->option('pretend'),
-            'step'    => $this->option('step'),
+            'step' => $this->option('step'),
         ]);
 
         $database = $this->getDatabaseConnection();
         $this->ensureMigrationTableExists($database);
 
         foreach ($modules as $module) {
-            $this->processModuleOperation($module, 'migration', $options, function ($module, $path, $opts,) {
+            $this->processModuleOperation($module, 'migration', $options, function ($module, $path, $opts) {
                 $this->executeMigration($path, $opts);
             });
         }
 
         $this->showSummary('migration');
+
         return $this->failureCount === 0 ? Command::SUCCESS : Command::FAILURE;
     }
 
-    private function executeMigration(string $migrationPath, array $options,): void
+    private function executeMigration(string $migrationPath, array $options): void
     {
         $beforeMigrations = $this->getRanMigrationsForPath($migrationPath);
 
@@ -63,13 +62,13 @@ class MigrateCommands extends BasicMigrator
         $afterMigrations = $this->getRanMigrationsForPath($migrationPath);
         $newMigrations = array_diff($afterMigrations, $beforeMigrations);
 
-        if (!empty($newMigrations)) {
+        if (! empty($newMigrations)) {
             foreach ($newMigrations as $migration) {
                 $migrationPath = base_path($migrationPath);
-                $this->components->twoColumnDetail("<fg=gray> └─".$migration."</>", "<fg=green>✓ migrated</>");
+                $this->components->twoColumnDetail('<fg=gray> └─'.$migration.'</>', '<fg=green>✓ migrated</>');
             }
         } else {
-            $this->components->twoColumnDetail("  └─ No new migrations", "<fg=yellow>⏭ skipped</>");
+            $this->components->twoColumnDetail('  └─ No new migrations', '<fg=yellow>⏭ skipped</>');
         }
     }
 
@@ -95,7 +94,7 @@ class MigrateCommands extends BasicMigrator
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'module' => fn() => $this->components->choice(
+            'module' => fn () => $this->components->choice(
                 'Which module(s) do you want to migrate?',
                 $this->getAllModules(true),
                 multiple: true,

@@ -50,8 +50,8 @@ final class ModuleRegistryTest extends TestCase
         self::assertSame([
             'Blog' => [
                 'provider' => $this->provider('Blog'),
-                'active'   => false,
-                'type'     => 'steward',
+                'active' => false,
+                'type' => 'steward',
             ],
         ], $data);
     }

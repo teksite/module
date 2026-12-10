@@ -28,11 +28,17 @@ final readonly class ModuleName implements Stringable
     {
         $name = Str::studly(trim($input));
 
-        if ($name === '' || preg_match('/^[A-Za-z]+$/', $name) !== 1) throw InvalidModuleNameException::invalidCharacters($input);
+        if ($name === '' || preg_match('/^[A-Za-z]+$/', $name) !== 1) {
+            throw InvalidModuleNameException::invalidCharacters($input);
+        }
 
-        if (strlen($name) > self::MAX_LENGTH) throw InvalidModuleNameException::tooLong(self::MAX_LENGTH);
+        if (strlen($name) > self::MAX_LENGTH) {
+            throw InvalidModuleNameException::tooLong(self::MAX_LENGTH);
+        }
 
-        if (self::isReserved($name)) throw InvalidModuleNameException::reserved($name);
+        if (self::isReserved($name)) {
+            throw InvalidModuleNameException::reserved($name);
+        }
 
         return new self($name);
     }

@@ -31,8 +31,6 @@ class LivewireLayoutMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Livewire layout';
 
@@ -49,18 +47,19 @@ class LivewireLayoutMakeCommand extends GeneratorModuleCommand
     protected function path(): string
     {
         $scope = $this->getModuleInput() === 'Steward' ? 'steward' : 'module';
+
         return modules_setting($scope, 'views', 'resources/views').'/components/layouts';
     }
 
     /**
      * Layout files are kebab-case, like the Blade components that use them.
      */
-    protected function resolveFilename(string $filename,): string
+    protected function resolveFilename(string $filename): string
     {
         return Str::kebab($filename);
     }
 
-    protected function addExtensionToFilename(string $filename,): string
+    protected function addExtensionToFilename(string $filename): string
     {
         return $filename.'.blade.php';
     }

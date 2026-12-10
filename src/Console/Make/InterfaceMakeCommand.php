@@ -26,15 +26,12 @@ class InterfaceMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Interface';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -45,9 +42,9 @@ class InterfaceMakeCommand extends GeneratorModuleCommand
     protected function path(): string
     {
         return match (true) {
-            is_dir($this->module_path($this->getModuleInput(), 'app/Contracts', true))  => 'app/Contracts',
+            is_dir($this->module_path($this->getModuleInput(), 'app/Contracts', true)) => 'app/Contracts',
             is_dir($this->module_path($this->getModuleInput(), 'app/Interfaces', true)) => 'app/Interfaces',
-            default                                                                     => 'app/Contracts',
+            default => 'app/Contracts',
         };
     }
 
@@ -63,8 +60,6 @@ class InterfaceMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

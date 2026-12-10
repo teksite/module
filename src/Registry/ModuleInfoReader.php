@@ -20,10 +20,12 @@ final class ModuleInfoReader
     {
         $path = modulePath($module, 'info.json', true);
 
-        if (!is_file($path)) return [];
+        if (! is_file($path)) {
+            return [];
+        }
 
         try {
-            $data = json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+            $data = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
             throw InvalidManifestException::info($module, 'info.json is not valid JSON ('.$exception->getMessage().')');
         }
@@ -42,10 +44,12 @@ final class ModuleInfoReader
     {
         $requires = $this->info($module)['requires'] ?? [];
 
-        if (!is_array($requires))  throw InvalidManifestException::info($module, '"requires" must be an array of module names');
+        if (! is_array($requires)) {
+            throw InvalidManifestException::info($module, '"requires" must be an array of module names');
+        }
 
         foreach ($requires as $dependency) {
-            if (!is_string($dependency) || preg_match('/^[A-Za-z]+$/', $dependency) !== 1) {
+            if (! is_string($dependency) || preg_match('/^[A-Za-z]+$/', $dependency) !== 1) {
                 throw InvalidManifestException::info($module, '"requires" may only contain module names made of letters');
             }
         }

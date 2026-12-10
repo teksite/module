@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teksite\Module\Support;
 
 use RuntimeException;
@@ -21,13 +20,15 @@ final class AtomicFileWriter
     {
         $directory = dirname($path);
 
-        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+        if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
             throw new RuntimeException("Unable to create directory: {$directory}");
         }
 
         $temporary = tempnam($directory, 'tmp_');
 
-        if ($temporary === false) throw new RuntimeException("Unable to create a temporary file in: {$directory}");
+        if ($temporary === false) {
+            throw new RuntimeException("Unable to create a temporary file in: {$directory}");
+        }
 
         try {
             if (file_put_contents($temporary, $contents, LOCK_EX) === false) {
@@ -37,11 +38,13 @@ final class AtomicFileWriter
             // tempnam() creates 0600 files; keep the permissions of the live file so the web server user can still read it after a CLI write.
             chmod($temporary, is_file($path) ? (fileperms($path) & 0777) : 0644);
 
-            if (!rename($temporary, $path)) {
+            if (! rename($temporary, $path)) {
                 throw new RuntimeException("Unable to replace file: {$path}");
             }
         } catch (\Throwable $exception) {
-            if (is_file($temporary)) @unlink($temporary);
+            if (is_file($temporary)) {
+                @unlink($temporary);
+            }
 
             throw $exception;
         }
@@ -50,7 +53,9 @@ final class AtomicFileWriter
 
     public static function delete(string $path): void
     {
-        if (is_file($path)) @unlink($path);
+        if (is_file($path)) {
+            @unlink($path);
+        }
 
         self::invalidateOpcache($path);
     }

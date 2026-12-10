@@ -3,10 +3,8 @@
 namespace Teksite\Module\Providers\Support;
 
 use Exception;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Teksite\Module\Enums\ModuleType;
-use Teksite\Module\Providers\Support\Concerns\PublishesModuleConfig;
 use Teksite\Module\Providers\Support\Concerns\RegistersModuleResources;
 
 class ModulesHeadquarterServiceProvider extends ServiceProvider
@@ -21,7 +19,9 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
     public function register(): void
     {
 
-        if (!is_steward_installed()) return;
+        if (! is_steward_installed()) {
+            return;
+        }
 
         foreach ($this->getAvailableModules() as $module => $name) {
             $this->registerModuleConfigFor($module, $name, 'module');
@@ -33,7 +33,9 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (!is_steward_installed()) return;
+        if (! is_steward_installed()) {
+            return;
+        }
 
         $this->bootTranslations();
         $this->bootConfig();
@@ -45,7 +47,9 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
 
     private function getAvailableModules(): array
     {
-        if ($this->cachedAvailableModule !== null) return $this->cachedAvailableModule;
+        if ($this->cachedAvailableModule !== null) {
+            return $this->cachedAvailableModule;
+        }
 
         $result = [];
 
@@ -90,7 +94,6 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
         }
     }
 
-
     /**
      * @throws Exception
      */
@@ -113,6 +116,7 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
                 $paths[] = $path.'/modules/'.$name;
             }
         }
+
         return $paths;
     }
 

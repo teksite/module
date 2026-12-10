@@ -35,7 +35,6 @@ trait ModuleGeneratorTrait
         return $this->setBaseNameSpace($autoloadPsr4, $path, $module);
     }
 
-
     /**
      * Resolve the PSR-4 namespace that owns $path.
      *
@@ -51,7 +50,9 @@ trait ModuleGeneratorTrait
      */
     private function setBaseNameSpace(mixed $autoloadPsr4, string $path, string $module): string
     {
-        if (!is_array($autoloadPsr4)) $autoloadPsr4 = [];
+        if (! is_array($autoloadPsr4)) {
+            $autoloadPsr4 = [];
+        }
 
         $normalizedInputPath = trim(str_replace('\\', '/', $path), '/');
 
@@ -59,8 +60,10 @@ trait ModuleGeneratorTrait
         $bestBaseDir = null;
 
         foreach ($autoloadPsr4 as $namespacePrefix => $baseDirs) {
-            foreach ((array)$baseDirs as $baseDir) {
-                if (!is_string($baseDir)) continue;
+            foreach ((array) $baseDirs as $baseDir) {
+                if (! is_string($baseDir)) {
+                    continue;
+                }
 
                 $normalizedBaseDir = trim(str_replace('\\', '/', $baseDir), '/');
 
@@ -69,7 +72,7 @@ trait ModuleGeneratorTrait
                     || str_starts_with($normalizedInputPath, $normalizedBaseDir.'/');
 
                 if ($matches && ($bestBaseDir === null || strlen($normalizedBaseDir) > strlen($bestBaseDir))) {
-                    $bestPrefix = (string)$namespacePrefix;
+                    $bestPrefix = (string) $namespacePrefix;
                     $bestBaseDir = $normalizedBaseDir;
                 }
             }
@@ -83,7 +86,9 @@ trait ModuleGeneratorTrait
 
         $finalNamespace = rtrim($bestPrefix, '\\').'\\';
 
-        if ($remainingPath !== '') $finalNamespace .= str_replace('/', '\\', $remainingPath);
+        if ($remainingPath !== '') {
+            $finalNamespace .= str_replace('/', '\\', $remainingPath);
+        }
 
         $this->assertValidNamespace($finalNamespace, $module);
 
@@ -113,19 +118,22 @@ trait ModuleGeneratorTrait
      */
     private function getComposer(string $module): array
     {
-        if (array_key_exists($module, $this->composerCache)) return $this->composerCache[$module];
+        if (array_key_exists($module, $this->composerCache)) {
+            return $this->composerCache[$module];
+        }
 
         $composerPath = modulePath($module, null, true).DIRECTORY_SEPARATOR.'composer.json';
 
-        if (!file_exists($composerPath)) throw new FileNotFoundException("The composer.json of module [{$module}] was not found.");
+        if (! file_exists($composerPath)) {
+            throw new FileNotFoundException("The composer.json of module [{$module}] was not found.");
+        }
 
         try {
-            $decoded = json_decode((string)file_get_contents($composerPath), true, 512, JSON_THROW_ON_ERROR);
+            $decoded = json_decode((string) file_get_contents($composerPath), true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
             throw new RuntimeException("The composer.json of module {$module} is not valid JSON: ".$exception->getMessage(), 0, $exception);
         }
 
         return $this->composerCache[$module] = is_array($decoded) ? $decoded : [];
     }
-
 }

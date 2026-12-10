@@ -52,9 +52,9 @@ use Teksite\Module\Console\Migrate\RefreshCommands;
 use Teksite\Module\Console\Migrate\ResetCommands;
 use Teksite\Module\Console\Migrate\RollbackCommands;
 use Teksite\Module\Console\Migrate\SeedCommand;
-use Teksite\Module\Console\Module\ModuleDeleteCommand;
 use Teksite\Module\Console\Module\ModuleCacheCommand;
 use Teksite\Module\Console\Module\ModuleClearCommand;
+use Teksite\Module\Console\Module\ModuleDeleteCommand;
 use Teksite\Module\Console\Module\ModuleDisableCommand;
 use Teksite\Module\Console\Module\ModuleEnableCommand;
 use Teksite\Module\Console\Module\ModuleMakeCommand;
@@ -89,8 +89,9 @@ class ModuleServiceProvider extends ServiceProvider
     public function boot(): void
     {
 
-
-        if (!$this->app->runningInConsole()) return;
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
 
         $this->bootCommands();
         $this->publish();
@@ -109,15 +110,14 @@ class ModuleServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(file_exists($hqConfigPath) ? $hqConfigPath : __DIR__.'/config/module-hq.php', 'module-hq');
     }
 
-
     /**
      * Bind the registry and its collaborators. Everything is stateless apart
      * from the registry, which keeps read-only data and is flushed on writes.
      */
     public function registerRegistry(): void
     {
-        $this->app->singleton(RegistryFile::class, static fn(): RegistryFile => new RegistryFile(module_bootstrap_path()));
-        $this->app->singleton(ManifestCache::class, static fn(): ManifestCache => new ManifestCache(module_manifest_cache_path()));
+        $this->app->singleton(RegistryFile::class, static fn (): RegistryFile => new RegistryFile(module_bootstrap_path()));
+        $this->app->singleton(ManifestCache::class, static fn (): ManifestCache => new ManifestCache(module_manifest_cache_path()));
         $this->app->singleton(ModuleInfoReader::class);
         $this->app->singleton(DependencyResolver::class);
         $this->app->singleton(ModuleManifestCompiler::class);
@@ -130,7 +130,6 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->singleton('Module', ModuleServices::class);
     }
 
-
     /**
      * "composer" mode relies on Composer's autoload (merge plugin + dump-autoload).
      * "auto" (default) adds a PSR-4 fallback consulted only when Composer
@@ -140,9 +139,11 @@ class ModuleServiceProvider extends ServiceProvider
      */
     public function registerAutoloader(): void
     {
-        $mode = (string)config('modules.autoload.mode', 'auto');
+        $mode = (string) config('modules.autoload.mode', 'auto');
 
-        if (!in_array($mode, ['auto', 'runtime'], true)) return;
+        if (! in_array($mode, ['auto', 'runtime'], true)) {
+            return;
+        }
 
         $registry = $this->app->make(ModuleRegistry::class);
         $loader = new ModuleAutoloader(base_path());
@@ -159,7 +160,6 @@ class ModuleServiceProvider extends ServiceProvider
 
         $this->app->instance(ModuleAutoloader::class, $loader);
     }
-
 
     public function registerProviders(): void
     {
@@ -216,7 +216,7 @@ class ModuleServiceProvider extends ServiceProvider
             ViewMakeCommand::class,
             TrashControllerMakeCommand::class,
 
-            /*livewire*/
+            /* livewire */
             LivewireMakeCommand::class,
             LivewireAttributeMakeCommand::class,
             LivewireFormMakeCommand::class,
@@ -245,7 +245,9 @@ class ModuleServiceProvider extends ServiceProvider
 
         ];
 
-        if (is_steward_installed()) $commands[] = RouteChannelMakeCommand::class;
+        if (is_steward_installed()) {
+            $commands[] = RouteChannelMakeCommand::class;
+        }
 
         $this->commands($commands);
     }
@@ -261,7 +263,7 @@ class ModuleServiceProvider extends ServiceProvider
         ], ['modules', 'module-hq']);
 
         $this->publishes([
-            __DIR__.'/Console/Make/stubs'   => base_path('stubs/modules/make'),
+            __DIR__.'/Console/Make/stubs' => base_path('stubs/modules/make'),
             __DIR__.'/Console/Module/stubs' => base_path('stubs/modules/module'),
         ], ['modules', 'modules-stubs']);
 

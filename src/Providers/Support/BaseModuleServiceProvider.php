@@ -13,23 +13,16 @@ class BaseModuleServiceProvider extends ServiceProvider
 
     /**
      * The name of the module.
-     *
-     * @var string
      */
     protected string $moduleName;
 
     /**
      * The lowercase version of the module name.
-     *
-     * @var string
      */
     protected string $lowerModuleName;
 
-
     /**
      *  module type (self|steward)
-     *
-     * @var string
      */
     protected string $type = 'self';
 

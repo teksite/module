@@ -44,9 +44,10 @@ class SeedCommand extends BasicMigrator implements MigrationContract
     {
         $seederClass = $this->getSeederClass($module);
 
-        if (!$seederClass) {
+        if (! $seederClass) {
             $this->warn("Seeder not found for module: {$module}");
             $this->addFailureItem($module);
+
             return;
         }
 
@@ -69,7 +70,9 @@ class SeedCommand extends BasicMigrator implements MigrationContract
             $this->components->twoColumnDetail("Seeding: {$module}", "<fg=red>Error: {$e->getMessage()}</>");
             $this->addFailureItem($module);
 
-            if (!$this->shouldContinueOnError()) throw $e;
+            if (! $this->shouldContinueOnError()) {
+                throw $e;
+            }
         }
     }
 
@@ -94,7 +97,9 @@ class SeedCommand extends BasicMigrator implements MigrationContract
 
         $seeder->setContainer($this->laravel);
 
-        if (method_exists($seeder, 'setCommand')) $seeder->setCommand($this);
+        if (method_exists($seeder, 'setCommand')) {
+            $seeder->setCommand($this);
+        }
 
         $this->usingDatabase($database, function () use ($seeder) {
             Model::unguarded(function () use ($seeder) {

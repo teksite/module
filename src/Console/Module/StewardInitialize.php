@@ -5,11 +5,7 @@ namespace Teksite\Module\Console\Module;
 use Illuminate\Console\Command;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Symfony\Component\Console\Formatter\OutputFormatterStyle;
-use Symfony\Component\Console\Input\InputArgument;
-use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\Module\traits\ModuleGeneratorCommandTrait;
 use Teksite\Module\Facade\Module;
 
@@ -30,6 +26,7 @@ class StewardInitialize extends Command
 
         if (File::exists($stewardPath)) {
             $this->error("the Steward directory already exists at {$stewardPath}.");
+
             return self::FAILURE;
         }
 
@@ -42,6 +39,7 @@ class StewardInitialize extends Command
         } catch (\Throwable $exception) {
             $this->components->error("Steward creation failed: {$exception->getMessage()}");
             $this->rollbackScaffold($stewardPath);
+
             return self::FAILURE;
         }
 
@@ -53,9 +51,9 @@ class StewardInitialize extends Command
         $this->newLine();
 
         $this->info("<success>SUCCESS</success> $stewardName created successfully.");
+
         return self::SUCCESS;
     }
-
 
     private function createFiles(string $path, string $stewardName): void
     {
@@ -68,9 +66,9 @@ class StewardInitialize extends Command
             'stubs/steward/composer.stub',
             [
                 '{{ moduleLowerName }}' => strtolower($stewardName),
-                '{{ moduleName }}'      => $stewardName,
-                '{{ modulePath }}'      => str_replace('\\', '/', $modulePath),
-                '{{ namespace }}'       => str_replace('\\', '\\\\', $namespace),
+                '{{ moduleName }}' => $stewardName,
+                '{{ modulePath }}' => str_replace('\\', '/', $modulePath),
+                '{{ namespace }}' => str_replace('\\', '\\\\', $namespace),
             ],
             "{$path}/composer.json",
         );
@@ -78,9 +76,9 @@ class StewardInitialize extends Command
         $this->generateFile(
             'stubs/steward/provider-steward.stub',
             [
-                '{{ namespace }}'       => "{$namespace}\\App\\Providers",
-                '{{ class }}'           => "{$stewardName}ServiceProvider",
-                '{{ module }}'          => $stewardName,
+                '{{ namespace }}' => "{$namespace}\\App\\Providers",
+                '{{ class }}' => "{$stewardName}ServiceProvider",
+                '{{ module }}' => $stewardName,
                 '{{ moduleLowerName }}' => strtolower($stewardName),
             ],
             "{$path}/app/Providers/StewardServiceProvider.php",
@@ -89,9 +87,9 @@ class StewardInitialize extends Command
         $this->generateFile(
             'stubs/steward/provider-modules-hq.stub',
             [
-                '{{ namespace }}'       => "{$namespace}\\App\\Providers",
-                '{{ class }}'           => 'ModulesHeadquarterServiceProvider',
-                '{{ module }}'          => $stewardName,
+                '{{ namespace }}' => "{$namespace}\\App\\Providers",
+                '{{ class }}' => 'ModulesHeadquarterServiceProvider',
+                '{{ module }}' => $stewardName,
                 '{{ moduleLowerName }}' => strtolower($stewardName),
             ],
             "{$path}/app/Providers/ModulesHeadquarterServiceProvider.php",
@@ -100,9 +98,9 @@ class StewardInitialize extends Command
         $this->generateFile(
             'stubs/steward/provider-route.stub',
             [
-                '{{ namespace }}'       => "{$namespace}\\App\\Providers",
-                '{{ class }}'           => 'RoutesHeadquarterServiceProvider',
-                '{{ module }}'          => $stewardName,
+                '{{ namespace }}' => "{$namespace}\\App\\Providers",
+                '{{ class }}' => 'RoutesHeadquarterServiceProvider',
+                '{{ module }}' => $stewardName,
                 '{{ moduleLowerName }}' => strtolower($stewardName),
             ],
             "{$path}/app/Providers/RoutesHeadquarterServiceProvider.php",
@@ -111,10 +109,10 @@ class StewardInitialize extends Command
         $this->generateFile(
             'stubs/provider-event.stub',
             [
-                '{{ namespace }}'       => "{$namespace}\\App\\Providers",
-                '{{ class }}'           => 'EventServiceProvider',
+                '{{ namespace }}' => "{$namespace}\\App\\Providers",
+                '{{ class }}' => 'EventServiceProvider',
                 '{{ moduleLowerName }}' => strtolower($stewardName),
-                '{{ module }}'          => $stewardName,
+                '{{ module }}' => $stewardName,
             ],
             "{$path}/app/Providers/EventServiceProvider.php",
         );
@@ -165,9 +163,9 @@ class StewardInitialize extends Command
         $this->generateFile(
             'stubs/seeder.stub',
             [
-                '{{ module }}'    => strtolower($stewardName),
+                '{{ module }}' => strtolower($stewardName),
                 '{{ namespace }}' => "{$namespace}\\Database\\Seeders",
-                '{{ class }}'     => "{$stewardName}DatabaseSeeder",
+                '{{ class }}' => "{$stewardName}DatabaseSeeder",
             ],
             "{$path}/database/seeders/{$stewardName}DatabaseSeeder.php",
         );
@@ -175,14 +173,13 @@ class StewardInitialize extends Command
         $this->generateFile(
             'stubs/info.stub',
             [
-                '{{ name }}'      => $stewardName,
-                '{{ alias }}'     => strtolower($stewardName),
+                '{{ name }}' => $stewardName,
+                '{{ alias }}' => strtolower($stewardName),
                 '{{ providers }}' => str_replace('\\', '\\\\', "$namespace\\App\\Providers\\".$stewardName.'ServiceProvider'),
             ],
             "{$path}/info.json",
         );
     }
-
 
     private function generateFile(string $stub, array $replacements, string $destination): void
     {
@@ -193,5 +190,4 @@ class StewardInitialize extends Command
     {
         return [];
     }
-
 }

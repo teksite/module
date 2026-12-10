@@ -25,12 +25,10 @@ use Illuminate\Support\Facades\Facade;
  *
  * @see ModuleServices
  */
-
 class Module extends Facade
 {
     protected static function getFacadeAccessor(): string
     {
         return 'Module';
     }
-
 }

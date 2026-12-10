@@ -27,11 +27,8 @@ class MigrationMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Migration';
-
 
     public function handle(): int
     {
@@ -39,16 +36,19 @@ class MigrationMakeCommand extends GeneratorModuleCommand
             $name = $this->getNameInput();
         } catch (UnsafePathException $exception) {
             $this->components->error($exception->getMessage());
+
             return self::FAILURE;
         }
 
         if (str_contains($name, DIRECTORY_SEPARATOR)) {
             $this->components->error('A migration name cannot contain directory separators.');
+
             return self::FAILURE;
         }
 
         if (preg_match('/^[A-Za-z0-9_-]+$/', $name) !== 1) {
             $this->components->error('A migration name may only contain letters, digits, "_" and "-".');
+
             return self::FAILURE;
         }
 
@@ -57,18 +57,20 @@ class MigrationMakeCommand extends GeneratorModuleCommand
 
             if (is_string($value) && preg_match('/^[A-Za-z_][A-Za-z0-9_.]*$/', $value) !== 1) {
                 $this->components->error("The --{$option} option may only contain letters, digits, \"_\" and \".\".");
+
                 return self::FAILURE;
             }
         }
 
         if ($this->isReservedName($name)) {
             $this->components->error('The name "'.$name.'" is reserved by PHP.');
+
             return self::FAILURE;
         }
 
         $module = $this->getModuleInput();
 
-        if (!$this->isModuleExist($module)) {
+        if (! $this->isModuleExist($module)) {
             $this->components->error('The module "'.$module.'" is not registered or does not exist.');
             $this->components->error('To create a migration in Steward, use the module name "Steward".');
 
@@ -78,7 +80,7 @@ class MigrationMakeCommand extends GeneratorModuleCommand
         return $this->generateMigration($name, $this->getModuleInput());
     }
 
-    protected function generateMigration(string $name, string $module,): int
+    protected function generateMigration(string $name, string $module): int
     {
         $path = $module === 'Steward'
             ? steward_path(config('modules.steward.migration_path', 'database/migrations'), false)
@@ -87,10 +89,10 @@ class MigrationMakeCommand extends GeneratorModuleCommand
         $this->ensureDirectoryExistence($path);
 
         $options = array_filter([
-            'name'     => $name,
-            '--table'  => $this->option('table'),
+            'name' => $name,
+            '--table' => $this->option('table'),
             '--create' => $this->option('create'),
-            '--path'   => $path,
+            '--path' => $path,
         ], static fn (mixed $value): bool => $value !== null && $value !== false);
 
         return $this->call('make:migration', $options);
@@ -99,7 +101,6 @@ class MigrationMakeCommand extends GeneratorModuleCommand
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws Exception
      */
     protected function getStub(): string
@@ -125,7 +126,7 @@ class MigrationMakeCommand extends GeneratorModuleCommand
     protected function getOptions(): array
     {
         return [
-            ['create', 'f', InputOption::VALUE_OPTIONAL, "The table to be created"],
+            ['create', 'f', InputOption::VALUE_OPTIONAL, 'The table to be created'],
             ['table', null, InputOption::VALUE_OPTIONAL, 'The table to migrate'],
         ];
     }

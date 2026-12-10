@@ -54,7 +54,7 @@ abstract class TestCase extends Orchestra
     /**
      * Create a module directory with an info.json.
      *
-     * @param array<string, mixed> $info
+     * @param  array<string, mixed>  $info
      */
     protected function writeInfo(string $module, array $info): void
     {

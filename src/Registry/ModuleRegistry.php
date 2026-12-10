@@ -45,7 +45,7 @@ final class ModuleRegistry implements ModuleRepository
 
     public function enabled(): array
     {
-        return array_filter($this->all(), static fn(ModuleDefinition $definition): bool => $definition->active);
+        return array_filter($this->all(), static fn (ModuleDefinition $definition): bool => $definition->active);
     }
 
     public function find(string $name): ?ModuleDefinition
@@ -75,7 +75,7 @@ final class ModuleRegistry implements ModuleRepository
      */
     public function raw(): array
     {
-        return array_map(static fn(ModuleDefinition $definition): array => $definition->toRegistryEntry(), $this->all());
+        return array_map(static fn (ModuleDefinition $definition): array => $definition->toRegistryEntry(), $this->all());
     }
 
     /**
@@ -140,7 +140,7 @@ final class ModuleRegistry implements ModuleRepository
     {
         $registry = $this->file->read();
 
-        if (!isset($registry[$name])) {
+        if (! isset($registry[$name])) {
             throw new ModuleNotFoundException("The module [{$name}] is not registered.");
         }
 
@@ -162,10 +162,13 @@ final class ModuleRegistry implements ModuleRepository
     {
         $registry = $this->file->read();
 
-        if (!isset($registry[$name])) throw new ModuleNotFoundException("The module [{$name}] is not registered or installed.");
+        if (! isset($registry[$name])) {
+            throw new ModuleNotFoundException("The module [{$name}] is not registered or installed.");
+        }
 
-
-        if (($registry[$name]['active'] ?? false) === $active) return;
+        if (($registry[$name]['active'] ?? false) === $active) {
+            return;
+        }
 
         if ($active) {
             $this->assertRequirementsEnabled($name, $registry);
@@ -183,8 +186,7 @@ final class ModuleRegistry implements ModuleRepository
     /**
      * Enabled modules that require the given module.
      *
-     * @param array<string, array<string, mixed>>|null $registry
-     *
+     * @param  array<string, array<string, mixed>>|null  $registry
      * @return list<string>
      */
     public function dependantsOf(string $name, ?array $registry = null): array
@@ -193,7 +195,7 @@ final class ModuleRegistry implements ModuleRepository
         $dependants = [];
 
         foreach ($registry as $other => $entry) {
-            $other = (string)$other;
+            $other = (string) $other;
 
             if ($other === $name || ($entry['active'] ?? false) !== true) {
                 continue;
@@ -208,12 +210,12 @@ final class ModuleRegistry implements ModuleRepository
     }
 
     /**
-     * @param array<string, array<string, mixed>> $registry
+     * @param  array<string, array<string, mixed>>  $registry
      */
     private function assertRequirementsEnabled(string $name, array $registry): void
     {
         foreach ($this->info->requires($name) as $dependency) {
-            if (!isset($registry[$dependency])) {
+            if (! isset($registry[$dependency])) {
                 throw ModuleDependencyException::notInstalled($name, $dependency);
             }
 
@@ -224,7 +226,7 @@ final class ModuleRegistry implements ModuleRepository
     }
 
     /**
-     * @param array<string, array<string, mixed>> $registry
+     * @param  array<string, array<string, mixed>>  $registry
      */
     private function assertNotRequired(string $name, array $registry): void
     {
@@ -237,6 +239,7 @@ final class ModuleRegistry implements ModuleRepository
 
     /**
      * @return list<string>
+     *
      * @throws Exception
      */
     private function safeRequires(string $module): array
@@ -251,7 +254,7 @@ final class ModuleRegistry implements ModuleRepository
     /**
      * Write the registry in load order and drop the compiled manifest.
      *
-     * @param array<string, array<string, mixed>> $registry
+     * @param  array<string, array<string, mixed>>  $registry
      */
     private function persist(array $registry): void
     {
@@ -266,8 +269,7 @@ final class ModuleRegistry implements ModuleRepository
      * circular dependency must not block lifecycle commands, "module:cache"
      * reports those problems.
      *
-     * @param array<string, array<string, mixed>> $registry
-     *
+     * @param  array<string, array<string, mixed>>  $registry
      * @return array<string, array<string, mixed>>
      */
     private function ordered(array $registry): array
@@ -295,13 +297,13 @@ final class ModuleRegistry implements ModuleRepository
         $manifest = $this->cache->load();
 
         if ($manifest !== null) {
-            $this->stewardInstalled ??= (bool)($manifest['steward'] ?? false);
+            $this->stewardInstalled ??= (bool) ($manifest['steward'] ?? false);
 
             $definitions = [];
 
             foreach ($manifest['modules'] as $name => $data) {
                 if (is_array($data)) {
-                    $definitions[(string)$name] = ModuleDefinition::fromCompiled((string)$name, $data);
+                    $definitions[(string) $name] = ModuleDefinition::fromCompiled((string) $name, $data);
                 }
             }
 
@@ -311,7 +313,7 @@ final class ModuleRegistry implements ModuleRepository
         $definitions = [];
 
         foreach ($this->file->read() as $name => $entry) {
-            $definitions[(string)$name] = ModuleDefinition::fromRegistryEntry((string)$name, $entry);
+            $definitions[(string) $name] = ModuleDefinition::fromRegistryEntry((string) $name, $entry);
         }
 
         return $definitions;

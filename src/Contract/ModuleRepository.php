@@ -1,7 +1,5 @@
 <?php
 
-
-
 namespace Teksite\Module\Contract;
 
 use Teksite\Module\Registry\ModuleDefinition;

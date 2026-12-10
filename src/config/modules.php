@@ -9,8 +9,7 @@ return [
     | Main path where modules folder placed there.
     |
     */
-    "main_path"                 => 'lareon',
-
+    'main_path' => 'lareon',
 
     /*
     |--------------------------------------------------------------------------
@@ -23,7 +22,7 @@ return [
     | which is still honoured when this key is absent.
     |
     */
-    'boot_disabled_modules'     => false,
+    'boot_disabled_modules' => false,
 
     /*
     |--------------------------------------------------------------------------
@@ -38,10 +37,9 @@ return [
     |  "runtime" : the built-in PSR-4 loader first.
     |
     */
-    'autoload'                  => [
+    'autoload' => [
         'mode' => 'auto',
     ],
-
 
     /*
    |--------------------------------------------------------------------------
@@ -58,13 +56,13 @@ return [
    |  make.emoji: prefix single/multi-file components with the lightning emoji
    |
    */
-    'livewire'                  => [
-        'enable'    => true,
+    'livewire' => [
+        'enable' => true,
         'directory' => 'app/Livewire',
-        'views'     => 'resources/views/livewire',
-        'exclude'   => ['Forms', 'Attributes', 'Concerns', 'Traits', 'Contracts'],
-        'make'      => [
-            'type'  => null,
+        'views' => 'resources/views/livewire',
+        'exclude' => ['Forms', 'Attributes', 'Concerns', 'Traits', 'Contracts'],
+        'make' => [
+            'type' => null,
             'emoji' => false,
         ],
     ],
@@ -75,25 +73,25 @@ return [
     |--------------------------------------------------------------------------
     |
     */
-    'module'                    => [
-        'directory'      => 'modules',
-        'namespace'      => 'Lareon\Modules',
-        'lang_path'      => 'lang',
-        'views'          => 'resources/views',
-        'config_path'    => 'config',
+    'module' => [
+        'directory' => 'modules',
+        'namespace' => 'Lareon\Modules',
+        'lang_path' => 'lang',
+        'views' => 'resources/views',
+        'config_path' => 'config',
         'migration_path' => 'database/migrations',
     ],
 
     'steward' => [
-        'enable'           => true,
-        'Name'             => 'Steward',
-        'directory'        => 'steward',
-        'namespace'        => 'Lareon\Steward',
-        'lang_path'        => 'lang',
-        'views'            => 'resources/views',
-        'config_path'      => 'config',
-        'migration_path'   => 'database/migrations',
-        'module_manager'   => '\\Lareon\\Steward\\App\\Providers\\ModulesHeadquarterServiceProvider',
+        'enable' => true,
+        'Name' => 'Steward',
+        'directory' => 'steward',
+        'namespace' => 'Lareon\Steward',
+        'lang_path' => 'lang',
+        'views' => 'resources/views',
+        'config_path' => 'config',
+        'migration_path' => 'database/migrations',
+        'module_manager' => '\\Lareon\\Steward\\App\\Providers\\ModulesHeadquarterServiceProvider',
         'steward_provider' => '\\Lareon\\Steward\\App\\Providers\\StewardServiceProvider',
     ],
 

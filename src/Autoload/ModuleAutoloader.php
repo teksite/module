@@ -23,24 +23,26 @@ final class ModuleAutoloader
     public function __construct(private readonly string $basePath) {}
 
     /**
-     * @param array<string, list<string>> $psr4 prefix => directories relative to the project root
+     * @param  array<string, list<string>>  $psr4  prefix => directories relative to the project root
      */
     public function addMap(array $psr4): void
     {
         foreach ($psr4 as $prefix => $directories) {
-            $prefix = trim((string)$prefix, '\\').'\\';
+            $prefix = trim((string) $prefix, '\\').'\\';
 
             foreach ($directories as $directory) {
                 $this->prefixes[$prefix][] = $this->basePath.DIRECTORY_SEPARATOR.trim(str_replace('/', DIRECTORY_SEPARATOR, $directory), DIRECTORY_SEPARATOR);
             }
         }
 
-        uksort($this->prefixes, static fn(string $a, string $b): int => strlen($b) <=> strlen($a));
+        uksort($this->prefixes, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
     }
 
     public function register(bool $prepend): void
     {
-        if ($this->registered)  return;
+        if ($this->registered) {
+            return;
+        }
 
         spl_autoload_register($this->load(...), true, $prepend);
 
@@ -50,7 +52,9 @@ final class ModuleAutoloader
     public function load(string $class): void
     {
         foreach ($this->prefixes as $prefix => $directories) {
-            if (!str_starts_with($class, $prefix))  continue;
+            if (! str_starts_with($class, $prefix)) {
+                continue;
+            }
 
             $relative = str_replace('\\', DIRECTORY_SEPARATOR, substr($class, strlen($prefix))).'.php';
 
@@ -59,6 +63,7 @@ final class ModuleAutoloader
 
                 if (is_file($file)) {
                     self::include($file);
+
                     return;
                 }
             }

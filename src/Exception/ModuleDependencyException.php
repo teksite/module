@@ -17,7 +17,7 @@ final class ModuleDependencyException extends RuntimeException
     }
 
     /**
-     * @param list<string> $cycle
+     * @param  list<string>  $cycle
      */
     public static function circular(array $cycle): self
     {
@@ -25,7 +25,7 @@ final class ModuleDependencyException extends RuntimeException
     }
 
     /**
-     * @param list<string> $dependants
+     * @param  list<string>  $dependants
      */
     public static function requiredBy(string $module, array $dependants): self
     {

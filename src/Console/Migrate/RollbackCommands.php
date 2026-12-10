@@ -25,7 +25,7 @@ class RollbackCommands extends BasicMigrator
     {
         $this->resetStats();
 
-        $step = max(1, (int)$this->option('step'));
+        $step = max(1, (int) $this->option('step'));
 
         $this->components->info("Rolling back the last {$step} migration(s) of each module...");
 
@@ -45,10 +45,11 @@ class RollbackCommands extends BasicMigrator
     {
         $migrationPath = $this->getMigrationPath($module);
 
-        if (!$this->isValidMigrationPath($migrationPath)) {
+        if (! $this->isValidMigrationPath($migrationPath)) {
             $this->components->twoColumnDetail($module, '<fg=yellow>No migration path found</>');
 
             $this->addFailureItem($module);
+
             return;
         }
 
@@ -56,6 +57,7 @@ class RollbackCommands extends BasicMigrator
             $this->components->twoColumnDetail($module, '<fg=yellow>No executed migrations found</>');
 
             $this->addSuccessItem($module);
+
             return;
         }
 
@@ -69,14 +71,16 @@ class RollbackCommands extends BasicMigrator
 
             $this->components->error("✗ {$module} failed: {$e->getMessage()}");
 
-            if (!$this->shouldContinueOnError()) throw $e;
+            if (! $this->shouldContinueOnError()) {
+                throw $e;
+            }
         }
     }
 
     /**
      * Uses Laravel's public Migrator::rollback() API.
      *
-     * @param array<int, string> $paths
+     * @param  array<int, string>  $paths
      *
      * @throws Throwable
      */
@@ -86,8 +90,8 @@ class RollbackCommands extends BasicMigrator
 
         $this->usingDatabase($database, function () use ($paths, $step): void {
             $this->migrator->rollback($paths, [
-                'step'    => $step,
-                'pretend' => (bool)$this->option('pretend'),
+                'step' => $step,
+                'pretend' => (bool) $this->option('pretend'),
             ]);
         });
     }
@@ -107,7 +111,7 @@ class RollbackCommands extends BasicMigrator
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'module' => fn() => $this->components->choice(
+            'module' => fn () => $this->components->choice(
                 'Which module(s) do you want to rollback?',
                 $this->getAllModules(true),
                 multiple: true,

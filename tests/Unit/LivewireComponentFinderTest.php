@@ -35,7 +35,7 @@ final class LivewireComponentFinderTest extends TestCase
         $components = LivewireComponentFinder::find($this->directory, 'Lareon\\Modules\\Blog\\App\\Livewire');
 
         self::assertSame([
-            'counter'          => 'Lareon\\Modules\\Blog\\App\\Livewire\\Counter',
+            'counter' => 'Lareon\\Modules\\Blog\\App\\Livewire\\Counter',
             'post.create-post' => 'Lareon\\Modules\\Blog\\App\\Livewire\\Post\\CreatePost',
         ], $components);
     }

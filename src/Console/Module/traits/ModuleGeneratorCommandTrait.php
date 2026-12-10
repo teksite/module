@@ -32,13 +32,12 @@ trait ModuleGeneratorCommandTrait
         return Module::isRegistered($module);
     }
 
-
     /**
      * Kept for backward compatibility; the rule itself lives in ModuleName.
      */
     protected function isAllowedName(string $moduleName): bool
     {
-        return !ModuleName::isReserved($moduleName);
+        return ! ModuleName::isReserved($moduleName);
     }
 
     /**
@@ -56,25 +55,25 @@ trait ModuleGeneratorCommandTrait
         }
     }
 
-
     protected function validateModuleState(string $moduleName, string $modulePath, bool $shouldAlreadyExist, bool $shouldAlreadyBeRegistered): bool
     {
         try {
             ModuleName::fromInput($moduleName);
         } catch (InvalidModuleNameException $exception) {
             $this->error($exception->getMessage());
+
             return false;
         }
 
         $directoryExists = $this->isModuleDirectoryExists($modulePath);
 
-        if ($shouldAlreadyExist && !$directoryExists) {
+        if ($shouldAlreadyExist && ! $directoryExists) {
             $this->error("directory of the module ($moduleName) does not exist");
 
             return false;
         }
 
-        if (!$shouldAlreadyExist && $directoryExists) {
+        if (! $shouldAlreadyExist && $directoryExists) {
             $this->error("a directory with the same name ($moduleName) already exists.");
 
             return false;
@@ -82,13 +81,13 @@ trait ModuleGeneratorCommandTrait
 
         $isRegistered = $this->isModuleRegistered($moduleName);
 
-        if ($shouldAlreadyBeRegistered && !$isRegistered) {
+        if ($shouldAlreadyBeRegistered && ! $isRegistered) {
             $this->error("the module ($moduleName) exists but is not registered. run module:scan first to be registered in bootstrap/modules file");
 
             return false;
         }
 
-        if (!$shouldAlreadyBeRegistered && $isRegistered) {
+        if (! $shouldAlreadyBeRegistered && $isRegistered) {
             $this->error("a module with the same name ($moduleName) already exists in bootstrap module file.");
 
             return false;
@@ -106,6 +105,7 @@ trait ModuleGeneratorCommandTrait
 
         if ($registry->has($moduleName)) {
             $this->error("Module $moduleName is already in bootstrap/modules.php");
+
             return;
         }
 
@@ -123,7 +123,7 @@ trait ModuleGeneratorCommandTrait
     }
 
     /**
-     * @param array<string, string> $replace
+     * @param  array<string, string>  $replace
      *
      * @throws RuntimeException
      */
@@ -132,11 +132,14 @@ trait ModuleGeneratorCommandTrait
         $content = $this->getStubContent($this->getStubFile($stub), $replace);
         $directory = dirname($destination);
 
-        if (!File::isDirectory($directory)) File::makeDirectory($directory, 0755, true, true);
+        if (! File::isDirectory($directory)) {
+            File::makeDirectory($directory, 0755, true, true);
+        }
 
-        if (File::put($destination, $content) === false) throw new RuntimeException("Unable to write file: {$destination}");
+        if (File::put($destination, $content) === false) {
+            throw new RuntimeException("Unable to write file: {$destination}");
+        }
     }
-
 
     /**
      * @throws FileNotFoundException
@@ -145,31 +148,34 @@ trait ModuleGeneratorCommandTrait
     {
         $located = StubLocator::locate($path, app('make-module.stubs'), base_path('stubs/modules/module'));
 
-        if ($located === null) throw new FileNotFoundException("Stub file not found: {$path}");
+        if ($located === null) {
+            throw new FileNotFoundException("Stub file not found: {$path}");
+        }
 
         return $located;
     }
 
     /**
-     * @param array<string, string> $replacements
+     * @param  array<string, string>  $replacements
      *
      * @throws FileNotFoundException|\Illuminate\Contracts\Filesystem\FileNotFoundException
      */
     protected function getStubContent(string $stubPath, array $replacements = []): string
     {
-        if (!File::exists($stubPath)) throw new FileNotFoundException("Stub file not found: {$stubPath}");
+        if (! File::exists($stubPath)) {
+            throw new FileNotFoundException("Stub file not found: {$stubPath}");
+        }
 
         $content = File::get($stubPath);
 
         $replacements = array_filter(
-            array_map(static fn($value): string => (string)$value, $replacements),
-            static fn($value, $key): bool => $key !== '',
+            array_map(static fn ($value): string => (string) $value, $replacements),
+            static fn ($value, $key): bool => $key !== '',
             ARRAY_FILTER_USE_BOTH,
         );
 
         return $replacements === [] ? $content : strtr($content, $replacements);
     }
-
 
     protected function dumpingComposer(): bool
     {
@@ -197,6 +203,7 @@ trait ModuleGeneratorCommandTrait
 
             return false;
         }
+
         return true;
     }
 
@@ -240,7 +247,6 @@ trait ModuleGeneratorCommandTrait
         ];
     }
 
-
     protected function createScaffoldDirectories(string $path, string $label): void
     {
         $this->line(' └─ making directories');
@@ -249,14 +255,16 @@ trait ModuleGeneratorCommandTrait
             $target = $directory === '' ? $path : "{$path}/{$directory}";
             File::makeDirectory($target, 0755, true, true);
 
-            if (!File::isDirectory($target)) throw new RuntimeException("Unable to create directory: {$target}");
+            if (! File::isDirectory($target)) {
+                throw new RuntimeException("Unable to create directory: {$target}");
+            }
 
             $this->components->twoColumnDetail("<fg=gray>  └─ {$label}/{$directory}</>", '<fg=green>✓ DONE</>');
         }
     }
 
     /**
-     * @param array<string, string> $replacements
+     * @param  array<string, string>  $replacements
      */
     protected function generateScaffoldFile(string $stub, array $replacements, string $destination): void
     {
@@ -267,7 +275,6 @@ trait ModuleGeneratorCommandTrait
         $this->components->twoColumnDetail("<fg=gray>  └─ $relativePath</>", '<fg=green>✓ DONE</>');
     }
 
-
     /**
      * Remove a half-created module directory after a failed scaffold. Only called
      * for directories that did not exist before the command started.
@@ -277,7 +284,9 @@ trait ModuleGeneratorCommandTrait
         try {
             PathGuard::assertNotSymlink($path);
 
-            if (File::isDirectory($path)) File::deleteDirectory($path);
+            if (File::isDirectory($path)) {
+                File::deleteDirectory($path);
+            }
 
             $this->warn('Partially created files have been removed.');
         } catch (\Throwable) {

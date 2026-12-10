@@ -4,7 +4,6 @@ namespace Teksite\Module\Console\Module;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Symfony\Component\Console\Formatter\OutputFormatterStyle;
 use Teksite\Module\Console\Module\traits\ModuleGeneratorCommandTrait;
 use Teksite\Module\Facade\Module;
@@ -23,17 +22,22 @@ class ModuleEnableCommand extends Command
     {
         $name = $this->resolveModuleName((string) $this->argument('name'));
 
-        if ($name === null) return self::FAILURE;
+        if ($name === null) {
+            return self::FAILURE;
+        }
 
         $moduleName = $name->value;
         $modulePath = $this->getModulePath($moduleName);
 
         $this->newLine();
 
-        if (!$this->validating($moduleName, $modulePath))return self::FAILURE;
+        if (! $this->validating($moduleName, $modulePath)) {
+            return self::FAILURE;
+        }
 
-        if (!$this->enableModule($moduleName)) return self::FAILURE;
-
+        if (! $this->enableModule($moduleName)) {
+            return self::FAILURE;
+        }
 
         $this->output->getFormatter()->setStyle('success', new OutputFormatterStyle('black', 'blue', ['bold']));
         $this->newLine();
@@ -56,11 +60,13 @@ class ModuleEnableCommand extends Command
         try {
             Module::enable($moduleName);
             $this->components->twoColumnDetail('<fg=gray>  └─ updating bootstrap file</>', '<fg=green>✓ DONE</>');
+
             return true;
         } catch (\Throwable $exception) {
             Log::error($exception);
             $this->components->twoColumnDetail('<fg=gray>  └─ updating bootstrap file</>', '<fg=red>✗  failed</>');
             $this->error($exception->getMessage());
+
             return false;
         }
     }

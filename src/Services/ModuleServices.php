@@ -11,7 +11,6 @@ use Teksite\Module\Registry\ModuleRegistry;
 
 readonly class ModuleServices
 {
-
     public function __construct(private ModuleRegistry $registry, private ModuleInfoReader $infoReader) {}
 
     /**
@@ -19,7 +18,7 @@ readonly class ModuleServices
      */
     public function modulePath(?string $moduleName = null, ?string $path = null, bool $absolute = true): string
     {
-        return (string)modulePath((string)$moduleName, $path, $absolute);
+        return (string) modulePath((string) $moduleName, $path, $absolute);
     }
 
     /**
@@ -87,7 +86,7 @@ readonly class ModuleServices
     /**
      * @return bool|null null when the module is not registered
      */
-    public function isEnabled(string $moduleName): null|bool
+    public function isEnabled(string $moduleName): ?bool
     {
         return $this->registry->isEnabled($moduleName);
     }
@@ -95,10 +94,11 @@ readonly class ModuleServices
     /**
      * @return bool|null null when the module is not registered
      */
-    public function isDisable(string $moduleName): null|bool
+    public function isDisable(string $moduleName): ?bool
     {
         $enabled = $this->registry->isEnabled($moduleName);
-        return $enabled === null ? null : !$enabled;
+
+        return $enabled === null ? null : ! $enabled;
     }
 
     public function exists(string $moduleName): bool
@@ -106,15 +106,13 @@ readonly class ModuleServices
         return $this->registry->has($moduleName);
     }
 
-
     public function getType(string $moduleName): ?string
     {
         return $this->registry->find($moduleName)?->type->value;
     }
 
-
     /**
-     * @param string|array<int, string> $key
+     * @param  string|array<int, string>  $key
      *
      * @throws InvalidManifestException
      */
@@ -128,7 +126,10 @@ readonly class ModuleServices
             $info['isEnabled'] = $this->isEnabled($moduleName);
             $info['type'] = $this->getType($moduleName);
         }
-        if (in_array('*', $key, true)) return $info;
+        if (in_array('*', $key, true)) {
+            return $info;
+        }
+
         return array_intersect_key($info, array_flip($key));
     }
 
@@ -139,9 +140,9 @@ readonly class ModuleServices
     public function enable($moduleName): int
     {
         $this->registry->setActive($moduleName, true);
+
         return 1;
     }
-
 
     /**
      * @throws ModuleNotFoundException
@@ -150,15 +151,12 @@ readonly class ModuleServices
     public function disable($moduleName): int
     {
         $this->registry->setActive($moduleName, false);
+
         return 0;
     }
 
-    /**
-     * @return bool
-     */
     public function isStewardInstalled(): bool
     {
         return $this->registry->isStewardInstalled();
     }
-
 }

@@ -12,7 +12,6 @@ use Throwable;
 
 class FreshCommands extends BasicMigrator implements MigrationContract
 {
-
     protected $name = 'module:migrate-fresh';
 
     protected $description = 'Drop ALL tables of the database and re-run the migrations of a specific module or all modules';
@@ -50,19 +49,21 @@ class FreshCommands extends BasicMigrator implements MigrationContract
                     $repositoryExists = false;
                 }
 
-                if ($repositoryExists) $this->wipeDB($database);
+                if ($repositoryExists) {
+                    $this->wipeDB($database);
+                }
             });
 
+            $this->ensureMigrationTableExists($database);
 
-        $this->ensureMigrationTableExists($database);
+            $this->migrateModules($database, $modules);
 
-        $this->migrateModules($database, $modules);
-
-        $this->seeding($database, $modules);
+            $this->seeding($database, $modules);
         } finally {
             $this->swapCacheStore($previous);
         }
         $this->showSummary('fresh');
+
         return $this->failureCount === 0 ? CommandAlias::SUCCESS : CommandAlias::FAILURE;
     }
 
@@ -78,16 +79,16 @@ class FreshCommands extends BasicMigrator implements MigrationContract
 
     public function wipeDB(string $database): void
     {
-        $this->line("<fg=cyan;options=bold> dropping tables</>");
+        $this->line('<fg=cyan;options=bold> dropping tables</>');
 
         try {
             $this->components->task('<fg=gray> └─dropped</>', function () use ($database) {
                 return $this->callSilent('db:wipe', array_filter([
-                        '--database'   => $database,
-                        '--drop-views' => $this->option('drop-views'),
-                        '--drop-types' => $this->option('drop-types'),
-                        '--force'      => true,
-                    ])) === 0;
+                    '--database' => $database,
+                    '--drop-views' => $this->option('drop-views'),
+                    '--drop-types' => $this->option('drop-types'),
+                    '--force' => true,
+                ])) === 0;
             });
             $this->successCount++;
         } catch (Throwable $e) {
@@ -97,7 +98,7 @@ class FreshCommands extends BasicMigrator implements MigrationContract
     }
 
     /**
-     * @param list<string> $modules
+     * @param  list<string>  $modules
      */
     public function migrateModules(string $database, array $modules = []): void
     {
@@ -105,15 +106,17 @@ class FreshCommands extends BasicMigrator implements MigrationContract
 
         try {
             $result = $this->call('module:migrate', array_filter([
-                '--module'            => $modules,
-                '--database'          => $database,
-                '--force'             => true,
-                '--step'              => $this->option('step'),
-                '--pretend'           => $this->option('pretend'),
-                '--realpath'          => $this->option('realpath'),
+                '--module' => $modules,
+                '--database' => $database,
+                '--force' => true,
+                '--step' => $this->option('step'),
+                '--pretend' => $this->option('pretend'),
+                '--realpath' => $this->option('realpath'),
                 '--continue-on-error' => $this->option('continue-on-error'),
             ]));
-            if ($result !== CommandAlias::SUCCESS) throw new RuntimeException('migration failed');
+            if ($result !== CommandAlias::SUCCESS) {
+                throw new RuntimeException('migration failed');
+            }
 
             $this->successCount++;
 
@@ -124,19 +127,21 @@ class FreshCommands extends BasicMigrator implements MigrationContract
     }
 
     /**
-     * @param list<string> $modules
+     * @param  list<string>  $modules
      */
     public function seeding(string $database, array $modules = []): void
     {
         if ($this->option('seed')) {
             try {
                 $result = $this->call('module:db-seed', array_filter([
-                    '--module'            => $modules,
-                    '--database'          => $database,
-                    '--force'             => true,
+                    '--module' => $modules,
+                    '--database' => $database,
+                    '--force' => true,
                     '--continue-on-error' => $this->option('continue-on-error'),
                 ]));
-                if ($result !== CommandAlias::SUCCESS) throw new RuntimeException('seeding failed');
+                if ($result !== CommandAlias::SUCCESS) {
+                    throw new RuntimeException('seeding failed');
+                }
 
                 $this->successCount++;
             } catch (Throwable $e) {
@@ -165,7 +170,7 @@ class FreshCommands extends BasicMigrator implements MigrationContract
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'module' => fn() => $this->components->choice(
+            'module' => fn () => $this->components->choice(
                 'Which module(s) do you want to fresh migrate?',
                 $this->getAllModules(true),
                 multiple: true,

@@ -7,7 +7,6 @@ use Teksite\Module\Console\GeneratorModuleCommand;
 
 class TrashControllerMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -24,15 +23,12 @@ class TrashControllerMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Controller';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -65,8 +61,6 @@ class TrashControllerMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -78,7 +72,7 @@ class TrashControllerMakeCommand extends GeneratorModuleCommand
 
     private function defaultNamespaceController(string $path): string
     {
-        $contents = (string)file_get_contents($path);
+        $contents = (string) file_get_contents($path);
 
         if (preg_match('/^namespace\s+(.+?);/m', $contents, $nsMatch) !== 1
             || preg_match('/^abstract class\s+(\w+)/m', $contents, $classMatch) !== 1

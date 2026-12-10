@@ -10,10 +10,10 @@ use Teksite\Module\Enums\ModuleType;
 final readonly class ModuleDefinition
 {
     /**
-     * @param list<string>          $requires    names of the modules that must be enabled first
-     * @param array<string, list<string>> $psr4  namespace prefix => directories relative to the project root
-     * @param list<string>|null     $configFiles config files relative to the module config directory,
-     *                                           null when the list has not been compiled
+     * @param  list<string>  $requires  names of the modules that must be enabled first
+     * @param  array<string, list<string>>  $psr4  namespace prefix => directories relative to the project root
+     * @param  list<string>|null  $configFiles  config files relative to the module config directory,
+     *                                          null when the list has not been compiled
      */
     public function __construct(
         public string $name,
@@ -24,11 +24,10 @@ final readonly class ModuleDefinition
         public array $psr4 = [],
         public ?array $configFiles = null,
         public ?array $livewire = null,
-    ) {
-    }
+    ) {}
 
     /**
-     * @param array<string, mixed> $entry one entry of bootstrap/modules.php
+     * @param  array<string, mixed>  $entry  one entry of bootstrap/modules.php
      */
     public static function fromRegistryEntry(string $name, array $entry): self
     {
@@ -41,7 +40,7 @@ final readonly class ModuleDefinition
     }
 
     /**
-     * @param array<string, mixed> $data one entry of the compiled manifest
+     * @param  array<string, mixed>  $data  one entry of the compiled manifest
      */
     public static function fromCompiled(string $name, array $data): self
     {
@@ -58,8 +57,6 @@ final readonly class ModuleDefinition
     }
 
     /**
-     * @param array $psr4
-     *
      * @return array<string, list<string>>
      */
     private static function normalisePsr4(array $psr4): array
@@ -73,6 +70,7 @@ final readonly class ModuleDefinition
                 $normalised[(string) $prefix] = $directories;
             }
         }
+
         return $normalised;
     }
 
@@ -85,8 +83,8 @@ final readonly class ModuleDefinition
     {
         return [
             'provider' => $this->provider,
-            'active'   => $this->active,
-            'type'     => $this->type->value,
+            'active' => $this->active,
+            'type' => $this->type->value,
         ];
     }
 
@@ -96,13 +94,13 @@ final readonly class ModuleDefinition
     public function toCompiled(): array
     {
         return [
-            'provider'     => $this->provider,
-            'active'       => $this->active,
-            'type'         => $this->type->value,
-            'requires'     => $this->requires,
-            'psr4'         => $this->psr4,
+            'provider' => $this->provider,
+            'active' => $this->active,
+            'type' => $this->type->value,
+            'requires' => $this->requires,
+            'psr4' => $this->psr4,
             'config_files' => $this->configFiles,
-            'livewire'     => $this->livewire,
+            'livewire' => $this->livewire,
         ];
     }
 

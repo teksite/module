@@ -7,7 +7,6 @@ use Teksite\Module\Console\GeneratorModuleCommand;
 
 class RuleMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -24,15 +23,12 @@ class RuleMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Rule';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -62,8 +58,6 @@ class RuleMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

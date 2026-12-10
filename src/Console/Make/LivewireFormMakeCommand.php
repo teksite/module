@@ -26,8 +26,6 @@ class LivewireFormMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Livewire form';
 

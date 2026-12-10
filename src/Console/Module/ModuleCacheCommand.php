@@ -9,7 +9,8 @@ use Teksite\Module\Registry\ModuleRegistry;
 
 class ModuleCacheCommand extends Command
 {
-    protected $name        = 'module:cache';
+    protected $name = 'module:cache';
+
     protected $description = 'Validate the modules and cache the compiled manifest (also run by "optimize")';
 
     public function handle(ModuleRegistry $registry): int
@@ -19,6 +20,7 @@ class ModuleCacheCommand extends Command
         } catch (InvalidManifestException|ModuleDependencyException $exception) {
             $registry->clearCompiled();
             $this->components->error($exception->getMessage());
+
             return self::FAILURE;
         }
 

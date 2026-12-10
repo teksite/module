@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Teksite\Module\Support;
 
 use Teksite\Module\Exception\UnsafePathException;
@@ -28,9 +27,13 @@ final class PathGuard
         $segments = self::splitSegments($path);
 
         foreach ($segments as $segment) {
-            if ($segment === '..') throw UnsafePathException::traversal($path);
+            if ($segment === '..') {
+                throw UnsafePathException::traversal($path);
+            }
 
-            if (preg_match(self::SEGMENT_PATTERN, $segment) !== 1) throw UnsafePathException::invalidSegment($path);
+            if (preg_match(self::SEGMENT_PATTERN, $segment) !== 1) {
+                throw UnsafePathException::invalidSegment($path);
+            }
         }
 
         return implode(DIRECTORY_SEPARATOR, $segments);
@@ -45,7 +48,9 @@ final class PathGuard
     public static function assertIdentifierSegments(string $path): void
     {
         foreach (self::splitSegments($path) as $segment) {
-            if (preg_match(self::IDENTIFIER_PATTERN, $segment) !== 1) throw UnsafePathException::invalidIdentifier($segment);
+            if (preg_match(self::IDENTIFIER_PATTERN, $segment) !== 1) {
+                throw UnsafePathException::invalidIdentifier($segment);
+            }
         }
     }
 
@@ -64,7 +69,7 @@ final class PathGuard
      */
     public static function assertInside(string $path, string $root): void
     {
-        if (str_contains($path, "\0") || !self::isStrictlyInside($path, $root)) {
+        if (str_contains($path, "\0") || ! self::isStrictlyInside($path, $root)) {
             throw UnsafePathException::outsideRoot($path, $root);
         }
 
@@ -74,9 +79,13 @@ final class PathGuard
         foreach (explode('/', $relative) as $segment) {
             $current .= '/'.$segment;
 
-            if (is_link($current)) throw UnsafePathException::symlink($current);
+            if (is_link($current)) {
+                throw UnsafePathException::symlink($current);
+            }
 
-            if (!file_exists($current)) return;
+            if (! file_exists($current)) {
+                return;
+            }
 
         }
     }
@@ -89,7 +98,9 @@ final class PathGuard
      */
     public static function assertNotSymlink(string $path): void
     {
-        if (is_link(rtrim($path, '\\/'))) throw UnsafePathException::symlink($path);
+        if (is_link(rtrim($path, '\\/'))) {
+            throw UnsafePathException::symlink($path);
+        }
     }
 
     /**
@@ -97,7 +108,9 @@ final class PathGuard
      */
     private static function splitSegments(string $path): array
     {
-        if ($path === '' || str_contains($path, "\0")) throw UnsafePathException::invalidSegment($path);
+        if ($path === '' || str_contains($path, "\0")) {
+            throw UnsafePathException::invalidSegment($path);
+        }
 
         $segments = preg_split('#[\\\\/]+#', rtrim($path, '\\/'));
 
@@ -128,11 +141,13 @@ final class PathGuard
         $parts = [];
 
         foreach (explode('/', $path) as $segment) {
-            if ($segment === '' || $segment === '.') continue;
-
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
 
             if ($segment === '..') {
                 array_pop($parts);
+
                 continue;
             }
 

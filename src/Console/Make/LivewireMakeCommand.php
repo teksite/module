@@ -36,16 +36,12 @@ class LivewireMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Livewire component';
 
     /**
      * Only the class format has a PHP namespace; the namespace and the paths are
      * built here, so the generic class-name validation does not apply.
-     *
-     * @var string
      */
     protected string $generatorType = 'file';
 
@@ -61,6 +57,7 @@ class LivewireMakeCommand extends GeneratorModuleCommand
             $this->segments = $this->parseSegments();
         } catch (InvalidArgumentException $exception) {
             $this->components->error($exception->getMessage());
+
             return self::FAILURE;
         }
 
@@ -73,8 +70,8 @@ class LivewireMakeCommand extends GeneratorModuleCommand
     protected function getStub(): string
     {
         return $this->resolveStubPath(match ($this->format) {
-            'sfc'   => 'stubs/livewire/sfc.stub',
-            'mfc'   => 'stubs/livewire/mfc.class.stub',
+            'sfc' => 'stubs/livewire/sfc.stub',
+            'mfc' => 'stubs/livewire/mfc.class.stub',
             default => $this->option('inline') ? 'stubs/livewire/class.inline.stub' : 'stubs/livewire/class.stub',
         });
     }
@@ -108,11 +105,11 @@ class LivewireMakeCommand extends GeneratorModuleCommand
 
         $relative = match ($this->format) {
             'class' => $paths['class_directory'].'/'.implode('/', $this->segments),
-            'sfc'   => $paths['view_directory'].'/'.implode('/', [...$kebab, $this->emoji().$last]),
+            'sfc' => $paths['view_directory'].'/'.implode('/', [...$kebab, $this->emoji().$last]),
             default => $paths['view_directory'].'/'.implode('/', [...$kebab, $this->emoji().$last, $last]),
         };
 
-        return (string)modulePath($module, $relative, false);
+        return (string) modulePath($module, $relative, false);
     }
 
     protected function addExtensionToFilename(string $filename): string
@@ -122,6 +119,7 @@ class LivewireMakeCommand extends GeneratorModuleCommand
 
     /**
      * @return array<string, string>
+     *
      * @throws Exception
      */
     protected function replacements(): array
@@ -130,9 +128,9 @@ class LivewireMakeCommand extends GeneratorModuleCommand
 
         return [
             '{{ namespace }}' => $this->componentNamespace($paths),
-            '{{ class }}'     => $this->lastSegment(),
-            '{{ view }}'      => $this->viewName($paths),
-            '{{ name }}'      => $this->componentName(),
+            '{{ class }}' => $this->lastSegment(),
+            '{{ view }}' => $this->viewName($paths),
+            '{{ name }}' => $this->componentName(),
         ];
     }
 
@@ -148,9 +146,9 @@ class LivewireMakeCommand extends GeneratorModuleCommand
         $module = $this->getModuleInput();
         $paths = module_livewire_paths($module);
         $kebab = $this->kebabSegments();
-        $last = (string)end($kebab);
+        $last = (string) end($kebab);
 
-        if ($this->format === 'class' && !$this->option('inline')) {
+        if ($this->format === 'class' && ! $this->option('inline')) {
             $this->writeExtra(
                 'stubs/livewire/view.stub',
                 $paths['view_directory'].'/'.implode('/', $kebab).'.blade.php',
@@ -212,7 +210,7 @@ class LivewireMakeCommand extends GeneratorModuleCommand
      */
     private function resolveFormat(): string
     {
-        $chosen = array_values(array_filter(['sfc', 'mfc', 'class'], fn(string $format): bool => (bool)$this->option($format)));
+        $chosen = array_values(array_filter(['sfc', 'mfc', 'class'], fn (string $format): bool => (bool) $this->option($format)));
 
         if (count($chosen) > 1) {
             throw new InvalidArgumentException('Use only one of --sfc, --mfc and --class.');
@@ -258,9 +256,11 @@ class LivewireMakeCommand extends GeneratorModuleCommand
      */
     private function parseSegments(): array
     {
-        $raw = trim((string)$this->argument('name'));
+        $raw = trim((string) $this->argument('name'));
 
-        if ($raw === '' || str_contains($raw, "\0")) throw UnsafePathException::invalidSegment($raw);
+        if ($raw === '' || str_contains($raw, "\0")) {
+            throw UnsafePathException::invalidSegment($raw);
+        }
 
         $parts = preg_split('#[./\\\\]+#', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
@@ -272,12 +272,16 @@ class LivewireMakeCommand extends GeneratorModuleCommand
             array_unshift($parts, 'pages');
         }
 
-        if ($parts === []) throw UnsafePathException::invalidSegment($raw);
+        if ($parts === []) {
+            throw UnsafePathException::invalidSegment($raw);
+        }
 
         $segments = [];
 
         foreach ($parts as $part) {
-            if (preg_match('/^[A-Za-z][A-Za-z0-9_-]*$/', $part) !== 1) throw UnsafePathException::invalidSegment($raw);
+            if (preg_match('/^[A-Za-z][A-Za-z0-9_-]*$/', $part) !== 1) {
+                throw UnsafePathException::invalidSegment($raw);
+            }
 
             $segment = Str::studly($part);
 
@@ -287,6 +291,7 @@ class LivewireMakeCommand extends GeneratorModuleCommand
 
             $segments[] = $segment;
         }
+
         return $segments;
     }
 
@@ -295,12 +300,12 @@ class LivewireMakeCommand extends GeneratorModuleCommand
      */
     private function kebabSegments(): array
     {
-        return array_map(static fn(string $segment): string => Str::kebab($segment), $this->segments);
+        return array_map(static fn (string $segment): string => Str::kebab($segment), $this->segments);
     }
 
     private function lastSegment(): string
     {
-        return (string)end($this->segments);
+        return (string) end($this->segments);
     }
 
     /** Dotted kebab-case name: post.create-form */
@@ -314,14 +319,14 @@ class LivewireMakeCommand extends GeneratorModuleCommand
         $option = $this->option('emoji');
 
         $use = $option === null
-            ? (bool)config('modules.livewire.make.emoji', false)
+            ? (bool) config('modules.livewire.make.emoji', false)
             : (filter_var($option, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false);
 
         return $use ? self::EMOJI : '';
     }
 
     /**
-     * @param array<string, string> $paths
+     * @param  array<string, string>  $paths
      */
     private function componentNamespace(array $paths): string
     {
@@ -331,7 +336,7 @@ class LivewireMakeCommand extends GeneratorModuleCommand
     }
 
     /**
-     * @param array<string, string> $paths
+     * @param  array<string, string>  $paths
      */
     private function classFqcn(array $paths): string
     {
@@ -341,7 +346,7 @@ class LivewireMakeCommand extends GeneratorModuleCommand
     /**
      * View of a class component: blog::livewire.post.create
      *
-     * @param array<string, string> $paths
+     * @param  array<string, string>  $paths
      */
     private function viewName(array $paths): string
     {
@@ -368,7 +373,7 @@ class LivewireMakeCommand extends GeneratorModuleCommand
     /**
      * The argument of Livewire::test(): the class for class components, the name otherwise.
      *
-     * @param array<string, string> $paths
+     * @param  array<string, string>  $paths
      */
     private function testTarget(array $paths): string
     {
@@ -380,7 +385,7 @@ class LivewireMakeCommand extends GeneratorModuleCommand
     }
 
     /**
-     * @param array<string, string> $paths
+     * @param  array<string, string>  $paths
      *
      * @throws Exception
      */
@@ -399,8 +404,8 @@ class LivewireMakeCommand extends GeneratorModuleCommand
             $relative,
             [
                 '{{ testNamespace }}' => $namespace,
-                '{{ testClass }}'     => $testClass,
-                '{{ target }}'        => $this->testTarget($paths),
+                '{{ testClass }}' => $testClass,
+                '{{ target }}' => $this->testTarget($paths),
             ],
         );
     }
@@ -408,20 +413,21 @@ class LivewireMakeCommand extends GeneratorModuleCommand
     /**
      * Write one more file of the component, never outside the module.
      *
-     * @param array<string, string> $replacements
+     * @param  array<string, string>  $replacements
      *
      * @throws Exception
      */
     private function writeExtra(string $stub, string $moduleRelativePath, array $replacements = []): void
     {
         $module = $this->getModuleInput();
-        $relative = (string)modulePath($module, $moduleRelativePath, false);
+        $relative = (string) modulePath($module, $moduleRelativePath, false);
         $absolute = base_path($relative);
 
-        PathGuard::assertInside($absolute, (string)modulePath($module, null, true));
+        PathGuard::assertInside($absolute, (string) modulePath($module, null, true));
 
-        if ($this->alreadyExists($absolute) && !$this->option('force')) {
+        if ($this->alreadyExists($absolute) && ! $this->option('force')) {
             $this->components->warn("{$relative} already exists, skipped (use --force to overwrite).");
+
             return;
         }
 

@@ -54,8 +54,6 @@ abstract class GeneratorModuleCommand extends Command
 
     /**
      * final filename
-     *
-     * @var string|null
      */
     protected ?string $filename = null;
 
@@ -71,7 +69,7 @@ abstract class GeneratorModuleCommand extends Command
 
     protected ?string $resolvedName = null;
 
-    //Abstract methods
+    // Abstract methods
 
     /**
      * path of stub file
@@ -88,12 +86,13 @@ abstract class GeneratorModuleCommand extends Command
      */
     abstract protected function replacements(): array;
 
-
     public function __construct(Filesystem $files)
     {
         parent::__construct();
 
-        if ($this->usesCreatesMatchingTestTrait()) $this->addTestOptions();
+        if ($this->usesCreatesMatchingTestTrait()) {
+            $this->addTestOptions();
+        }
 
         $this->files = $files;
     }
@@ -106,6 +105,7 @@ abstract class GeneratorModuleCommand extends Command
      * instead of a stack trace that would also expose absolute paths.
      *
      * @return int exit code
+     *
      * @throws Exception
      */
     public function handle(): int
@@ -117,9 +117,11 @@ abstract class GeneratorModuleCommand extends Command
 
         try {
             $this->prepareToProcess();
+
             return $this->generate();
         } catch (UnsafePathException|FileNotFoundException|InvalidArgumentException|LogicException|RuntimeException $exception) {
             $this->components->error($exception->getMessage());
+
             return self::FAILURE;
         }
     }
@@ -133,13 +135,15 @@ abstract class GeneratorModuleCommand extends Command
 
         if ($this->isReservedName($name)) {
             $this->errorReservedName($name);
+
             return self::FAILURE;
         }
 
         $module = $this->getModuleInput();
 
-        if (!$this->isModuleExist($module)) {
+        if (! $this->isModuleExist($module)) {
             $this->errorModuleNotExists($module);
+
             return self::FAILURE;
         }
 
@@ -151,9 +155,11 @@ abstract class GeneratorModuleCommand extends Command
         $relativeFilePath = $this->buildFullFilePath($path);
         $absoluteFilePath = base_path($relativeFilePath);
 
-        PathGuard::assertInside($absoluteFilePath, (string)modulePath($module, null, true));
+        PathGuard::assertInside($absoluteFilePath, (string) modulePath($module, null, true));
 
-        if (!$this->checkForce($absoluteFilePath)) return self::FAILURE;
+        if (! $this->checkForce($absoluteFilePath)) {
+            return self::FAILURE;
+        }
 
         $this->ensureDirectoryExistence($absoluteFilePath);
         $this->generateAndWriteFile($absoluteFilePath);
@@ -192,6 +198,7 @@ abstract class GeneratorModuleCommand extends Command
         $resolvedFilename = $this->resolveFilename($fileName);
         $this->filename = $resolvedFilename;
         $finalFilename = $this->addExtensionToFilename($resolvedFilename);
+
         return implode(DIRECTORY_SEPARATOR, $pathParts).DIRECTORY_SEPARATOR.$finalFilename;
     }
 
@@ -212,7 +219,9 @@ abstract class GeneratorModuleCommand extends Command
      */
     private function handleTestCreationIfNeeded(string $fullFilePath): void
     {
-        if ($this->usesCreatesMatchingTestTrait()) $this->handleTestCreation($fullFilePath);
+        if ($this->usesCreatesMatchingTestTrait()) {
+            $this->handleTestCreation($fullFilePath);
+        }
     }
 
     /**
@@ -271,7 +280,10 @@ abstract class GeneratorModuleCommand extends Command
     {
         $path = StubLocator::locate($stub, app('modules.stubs'), base_path('stubs/modules/make'));
 
-        if ($path === null) throw new RuntimeException("{$stub} doesn't exist in the stub directories.");
+        if ($path === null) {
+            throw new RuntimeException("{$stub} doesn't exist in the stub directories.");
+        }
+
         return $path;
     }
 
@@ -308,7 +320,7 @@ abstract class GeneratorModuleCommand extends Command
     {
         $directory = dirname($path);
 
-        if (!$this->files->isDirectory($directory)) {
+        if (! $this->files->isDirectory($directory)) {
             $this->files->makeDirectory($directory, 0755, true, true);
         }
     }
@@ -336,9 +348,9 @@ abstract class GeneratorModuleCommand extends Command
 
         $this->namespace = normalizeSlashNamespace($namespace);
         $this->fullNamespace = $fullNamespace;
+
         return $this->namespace;
     }
-
 
     /**
      * Get the desired class name from input.
@@ -350,11 +362,15 @@ abstract class GeneratorModuleCommand extends Command
      */
     protected function getNameInput(): string
     {
-        if(is_string( $this->resolvedName)) return  $this->resolvedName;
+        if (is_string($this->resolvedName)) {
+            return $this->resolvedName;
+        }
 
-        $name = trim((string)$this->argument('name'));
+        $name = trim((string) $this->argument('name'));
 
-        if (Str::endsWith($name, '.php')) $name = Str::substr($name, 0, -4);
+        if (Str::endsWith($name, '.php')) {
+            $name = Str::substr($name, 0, -4);
+        }
 
         $name = PathGuard::assertSafeRelativePath($name);
 
@@ -363,6 +379,7 @@ abstract class GeneratorModuleCommand extends Command
         }
 
         $this->resolvedName = $name;
+
         return $name;
     }
 
@@ -371,7 +388,9 @@ abstract class GeneratorModuleCommand extends Command
      */
     protected function getClassName(): string
     {
-        if ($this->filename) return $this->filename;
+        if ($this->filename) {
+            return $this->filename;
+        }
 
         $name = $this->getNameInput();
         $parts = preg_split('#[\\\\/]+#', $name) ?: [$name];
@@ -406,7 +425,7 @@ abstract class GeneratorModuleCommand extends Command
 
         $replacements = array_merge($this->getDefaultReplacements(), $this->replacements());
 
-        return str_replace(array_keys($replacements), array_values($replacements), $stub,);
+        return str_replace(array_keys($replacements), array_values($replacements), $stub);
     }
 
     /**
@@ -416,9 +435,9 @@ abstract class GeneratorModuleCommand extends Command
     {
         return [
             '{{ namespace }}' => $this->namespace,
-            '{{namespace}}'   => $this->namespace,
-            '{{ class }}'     => $this->getClassName(),
-            '{{class}}'       => $this->getClassName(),
+            '{{namespace}}' => $this->namespace,
+            '{{ class }}' => $this->getClassName(),
+            '{{class}}' => $this->getClassName(),
         ];
     }
 
@@ -435,9 +454,12 @@ abstract class GeneratorModuleCommand extends Command
     /**
      * integrate module and steward paths
      */
-    protected function module_path(string $module, null|string $path = null, bool $absolute = false): string
+    protected function module_path(string $module, ?string $path = null, bool $absolute = false): string
     {
-        if ($module === 'Steward' && is_steward_installed()) return steward_path($path, $absolute);
+        if ($module === 'Steward' && is_steward_installed()) {
+            return steward_path($path, $absolute);
+        }
+
         return module_path($module, $path, $absolute);
     }
 
@@ -446,12 +468,12 @@ abstract class GeneratorModuleCommand extends Command
      *
      * @throws Exception
      */
-    protected function module_namespace(string $module, null|string $path = null): string
+    protected function module_namespace(string $module, ?string $path = null): string
     {
-        $pathNamespace = $path ? "\\".normalizeSlashNamespace($path) : '';
+        $pathNamespace = $path ? '\\'.normalizeSlashNamespace($path) : '';
+
         return moduleNamespace($module).$pathNamespace;
     }
-
 
     /**
      * Whether any option was given on the command line (Laravel's GeneratorCommand
@@ -461,7 +483,7 @@ abstract class GeneratorModuleCommand extends Command
     protected function didReceiveOptions(InputInterface $input): bool
     {
         return collect($this->getOptions())
-            ->reject(static fn(array $option): bool => $input->getOption($option[0]) === ($option[4] ?? null))
+            ->reject(static fn (array $option): bool => $input->getOption($option[0]) === ($option[4] ?? null))
             ->isNotEmpty();
     }
 
@@ -477,9 +499,12 @@ abstract class GeneratorModuleCommand extends Command
     {
         $arguments = [];
 
-        if ($this->needNameArgument()) $arguments[] = ['name', InputArgument::REQUIRED, "The name of the ".strtolower($this->type)];
+        if ($this->needNameArgument()) {
+            $arguments[] = ['name', InputArgument::REQUIRED, 'The name of the '.strtolower($this->type)];
+        }
 
         $arguments[] = ['module', InputArgument::REQUIRED, 'The name of the module or steward'];
+
         return $arguments;
     }
 

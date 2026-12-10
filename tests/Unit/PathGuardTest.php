@@ -47,13 +47,13 @@ final class PathGuardTest extends TestCase
     public static function unsafePaths(): array
     {
         return [
-            'parent segment'  => ['../x'],
-            'inner parent'    => ['a/../b'],
-            'absolute unix'   => ['/etc/passwd'],
-            'absolute win'    => ['C:\\Windows'],
-            'hidden segment'  => ['.hidden'],
-            'null byte'       => ["a\0b"],
-            'empty'           => [''],
+            'parent segment' => ['../x'],
+            'inner parent' => ['a/../b'],
+            'absolute unix' => ['/etc/passwd'],
+            'absolute win' => ['C:\\Windows'],
+            'hidden segment' => ['.hidden'],
+            'null byte' => ["a\0b"],
+            'empty' => [''],
             'only separators' => ['/'],
         ];
     }
@@ -123,7 +123,7 @@ final class PathGuardTest extends TestCase
         mkdir($outside, 0755, true);
 
         try {
-            if (!@symlink($outside, $this->root.'/link')) {
+            if (! @symlink($outside, $this->root.'/link')) {
                 self::markTestSkipped('Symlinks are not available in this environment.');
             }
 
@@ -142,7 +142,7 @@ final class PathGuardTest extends TestCase
 
         PathGuard::assertNotSymlink($target);
 
-        if (!@symlink($target, $this->root.'/link')) {
+        if (! @symlink($target, $this->root.'/link')) {
             self::markTestSkipped('Symlinks are not available in this environment.');
         }
 
@@ -159,7 +159,7 @@ final class PathGuardTest extends TestCase
             return;
         }
 
-        if (!is_dir($path)) {
+        if (! is_dir($path)) {
             return;
         }
 

@@ -8,7 +8,6 @@ use Teksite\Module\Console\GeneratorModuleCommand;
 
 class AttributeMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -25,15 +24,12 @@ class AttributeMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Attribute';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -50,6 +46,7 @@ class AttributeMakeCommand extends GeneratorModuleCommand
      * set replacements
      *
      * @return array [string $searchable , string $replace ]
+     *
      * @throws InvalidArgumentException
      */
     protected function replacements(): array
@@ -57,10 +54,10 @@ class AttributeMakeCommand extends GeneratorModuleCommand
         $target = strtolower($this->option('target')) ?: 'class';
 
         $map = [
-            'class'    => 'Attribute::TARGET_CLASS',
+            'class' => 'Attribute::TARGET_CLASS',
             'property' => 'Attribute::TARGET_PROPERTY',
-            'method'   => 'Attribute::TARGET_METHOD',
-            'all'      => 'Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY | Attribute::TARGET_METHOD',
+            'method' => 'Attribute::TARGET_METHOD',
+            'all' => 'Attribute::TARGET_CLASS | Attribute::TARGET_PROPERTY | Attribute::TARGET_METHOD',
         ];
 
         $targetValue = $map[$target] ?? $map['class'];
@@ -84,7 +81,6 @@ class AttributeMakeCommand extends GeneratorModuleCommand
             $assignCode = '// custom attributes assigned automatically by PHP';
         }
 
-
         return [
             '{{ target }}' => $targetValue,
             '{{ params }}' => $paramsCode,
@@ -95,8 +91,6 @@ class AttributeMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

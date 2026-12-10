@@ -29,15 +29,15 @@ final class ModuleNameTest extends TestCase
     public static function invalidInputs(): array
     {
         return [
-            'empty'               => [''],
-            'path traversal'      => ['../../app'],
-            'separator'           => ['Foo/Bar'],
-            'digits'              => ['Blog1'],
-            'reserved'            => ['steward'],
+            'empty' => [''],
+            'path traversal' => ['../../app'],
+            'separator' => ['Foo/Bar'],
+            'digits' => ['Blog1'],
+            'reserved' => ['steward'],
             'reserved upper case' => ['STEWARD'],
             'reserved mixed case' => ['sTeWaRd'],
-            'reserved vendor'     => ['Lareon'],
-            'too long'            => [str_repeat('a', 65)],
+            'reserved vendor' => ['Lareon'],
+            'too long' => [str_repeat('a', 65)],
         ];
     }
 

@@ -28,8 +28,6 @@ class RouteChannelMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Broadcast';
 
@@ -38,7 +36,6 @@ class RouteChannelMakeCommand extends GeneratorModuleCommand
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -56,7 +53,7 @@ class RouteChannelMakeCommand extends GeneratorModuleCommand
 
     protected function routeDirectory(string $path = ''): string
     {
-        return  'routes' . ($path ? DIRECTORY_SEPARATOR . $path : $path);
+        return 'routes'.($path ? DIRECTORY_SEPARATOR.$path : $path);
     }
 
     /**
@@ -69,11 +66,8 @@ class RouteChannelMakeCommand extends GeneratorModuleCommand
         return [];
     }
 
-
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -105,13 +99,17 @@ class RouteChannelMakeCommand extends GeneratorModuleCommand
     {
         $file = (string) ($this->option('file') ?: 'channels.php');
 
-        if (Str::endsWith($file, '.php')) $file = Str::substr($file, 0, -4);
+        if (Str::endsWith($file, '.php')) {
+            $file = Str::substr($file, 0, -4);
+        }
 
         return PathGuard::assertSafeRelativePath($file);
     }
 
     protected function prepareToProcess(): void
     {
-        if (!isBroadcastingInstalled()) throw new RuntimeException('you should install broadcasting package first');
+        if (! isBroadcastingInstalled()) {
+            throw new RuntimeException('you should install broadcasting package first');
+        }
     }
 }

@@ -2,10 +2,6 @@
 
 namespace Teksite\Module\Providers\Support\Concerns;
 
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-
-
 trait PublishesModuleConfig
 {
     /**
@@ -13,8 +9,8 @@ trait PublishesModuleConfig
      * make them publishable. Kept for modules that call it directly; the base
      * providers call the two steps separately (merge in register(), publish in boot()).
      *
-     * @param string $configPath absolute path to the module/steward config directory
-     * @param string $keyPrefix  the base config key (usually the lowercase module name)
+     * @param  string  $configPath  absolute path to the module/steward config directory
+     * @param  string  $keyPrefix  the base config key (usually the lowercase module name)
      */
     protected function publishModuleConfig(string $configPath, string $keyPrefix): void
     {
@@ -27,11 +23,13 @@ trait PublishesModuleConfig
      * application already defines (for example in a published config file) win
      * over the defaults shipped with the module, like Laravel's mergeConfigFrom().
      *
-     * @param list<string>|null $files config files relative to $configPath, null to scan the directory
+     * @param  list<string>|null  $files  config files relative to $configPath, null to scan the directory
      */
     protected function registerModuleConfig(string $configPath, string $keyPrefix, ?array $files = null): void
     {
-        if ($this->app->configurationIsCached())return;
+        if ($this->app->configurationIsCached()) {
+            return;
+        }
 
         foreach ($files ?? module_php_files($configPath) as $relative) {
             $this->mergeModuleConfigFrom($configPath.DIRECTORY_SEPARATOR.$relative, $this->moduleConfigKey($keyPrefix, $relative));
@@ -41,12 +39,13 @@ trait PublishesModuleConfig
     /**
      * Register the "config" publish group. Only needed by artisan.
      *
-     * @param list<string>|null $files
+     * @param  list<string>|null  $files
      */
     protected function publishModuleConfigFiles(string $configPath, string $keyPrefix, ?array $files = null): void
     {
-        if (!$this->app->runningInConsole()) return;
-
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
 
         foreach ($files ?? module_php_files($configPath) as $relative) {
             $key = $this->moduleConfigKey($keyPrefix, $relative);
@@ -63,8 +62,9 @@ trait PublishesModuleConfig
      */
     protected function moduleConfigKey(string $keyPrefix, string $relative): string
     {
-        if ($relative === 'config.php') return $keyPrefix;
-
+        if ($relative === 'config.php') {
+            return $keyPrefix;
+        }
 
         $segments = explode('.', $keyPrefix.'.'.str_replace('/', '.', (string) preg_replace('/\.php$/', '', $relative)));
 
@@ -75,6 +75,7 @@ trait PublishesModuleConfig
                 $normalized[] = $segment;
             }
         }
+
         return implode('.', $normalized);
     }
 
@@ -86,7 +87,9 @@ trait PublishesModuleConfig
         $existing = config($key, []);
         $moduleConfig = require $path;
 
-        if (!is_array($moduleConfig)) return;
+        if (! is_array($moduleConfig)) {
+            return;
+        }
 
         config([$key => array_replace_recursive($moduleConfig, is_array($existing) ? $existing : [])]);
     }

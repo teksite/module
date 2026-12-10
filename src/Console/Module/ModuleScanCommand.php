@@ -5,7 +5,6 @@ namespace Teksite\Module\Console\Module;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Support\Facades\File;
-use ReflectionClass;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\Module\traits\ModuleGeneratorCommandTrait;
 use Teksite\Module\Exception\InvalidModuleNameException;
@@ -15,7 +14,6 @@ use Teksite\Module\Support\ProviderSourceInspector;
 
 class ModuleScanCommand extends Command
 {
-
     use ModuleGeneratorCommandTrait;
 
     /**
@@ -23,9 +21,9 @@ class ModuleScanCommand extends Command
      * they imply when the provider does not declare $type itself.
      */
     private const PARENT_TYPES = [
-        'Teksite\\Module\\Providers\\Support\\SelfModuleServiceProvider'          => 'self',
+        'Teksite\\Module\\Providers\\Support\\SelfModuleServiceProvider' => 'self',
         'Teksite\\Module\\Providers\\Support\\StewardMangedModuleServiceProvider' => 'steward',
-        'Teksite\\Module\\Providers\\Support\\BaseModuleServiceProvider'          => 'self',
+        'Teksite\\Module\\Providers\\Support\\BaseModuleServiceProvider' => 'self',
     ];
 
     protected $name = 'module:scan';
@@ -45,6 +43,7 @@ class ModuleScanCommand extends Command
         if ($widowedModules === []) {
             $this->line('<fg=yellow>** all modules has been registered already, nothing to scan **</>');
             $this->newLine();
+
             return self::SUCCESS;
         }
 
@@ -64,6 +63,7 @@ class ModuleScanCommand extends Command
 
             if ($module === null || $type === null) {
                 $failed++;
+
                 continue;
             }
 
@@ -75,7 +75,9 @@ class ModuleScanCommand extends Command
 
         $this->newLine();
 
-        if ($registered > 0) $this->dumpingComposer();
+        if ($registered > 0) {
+            $this->dumpingComposer();
+        }
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
@@ -90,11 +92,13 @@ class ModuleScanCommand extends Command
             $name = ModuleName::fromInput($directory);
         } catch (InvalidModuleNameException $exception) {
             $this->components->twoColumnDetail($directory, '<fg=red>✗ '.$exception->getMessage().'</>');
+
             return null;
         }
 
         if ($name->value !== $directory) {
             $this->components->twoColumnDetail($directory, "<fg=red>✗ rename the directory to {$name->value}</>");
+
             return null;
         }
 
@@ -108,14 +112,15 @@ class ModuleScanCommand extends Command
     {
         $providerPath = module_path($module, "app/Providers/{$module}ServiceProvider.php");
 
-        if (!File::exists($providerPath)) {
+        if (! File::exists($providerPath)) {
             $this->components->twoColumnDetail("{$module}ServiceProvider.php", '<fg=red>✗file can not be found</>');
+
             return null;
         }
 
         $expectedClass = module_namespace($module).'\\App\\Providers\\'.$module.'ServiceProvider';
 
-        $info = (new ProviderSourceInspector())->inspect(File::get($providerPath));
+        $info = (new ProviderSourceInspector)->inspect(File::get($providerPath));
 
         $declaredClass = $info['class'] === null
             ? null
@@ -123,14 +128,16 @@ class ModuleScanCommand extends Command
 
         if ($declaredClass !== $expectedClass) {
             $this->components->twoColumnDetail($expectedClass, '<fg=red>✗class is not declared in the provider file</>');
+
             return null;
         }
 
         $type = $info['type'] ?? self::PARENT_TYPES[$info['parent'] ?? ''] ?? null;
 
-        if (!in_array($type, ['steward', 'self'], true)) {
+        if (! in_array($type, ['steward', 'self'], true)) {
             $this->components->twoColumnDetail($expectedClass, '<fg=red>✗module type is not valid or can not be detected</>');
             $this->line("<fg=gray>extend SelfModuleServiceProvider / StewardMangedModuleServiceProvider, or declare: protected string \$type = 'self' | 'steward';</>");
+
             return null;
         }
 
@@ -144,7 +151,9 @@ class ModuleScanCommand extends Command
     {
         $modulesBasePath = module_path();
 
-        if (!File::isDirectory($modulesBasePath)) return [];
+        if (! File::isDirectory($modulesBasePath)) {
+            return [];
+        }
 
         $registeredModules = get_modules_name();
         $widowed = [];
@@ -152,12 +161,15 @@ class ModuleScanCommand extends Command
         foreach (File::directories($modulesBasePath) as $directory) {
             $name = basename($directory);
 
-            if (str_starts_with($name, '.') || in_array($name, $registeredModules, true)) continue;
+            if (str_starts_with($name, '.') || in_array($name, $registeredModules, true)) {
+                continue;
+            }
 
             $widowed[] = $name;
         }
 
         sort($widowed);
+
         return $widowed;
     }
 

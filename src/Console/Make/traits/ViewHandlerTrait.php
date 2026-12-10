@@ -31,15 +31,15 @@ trait ViewHandlerTrait
     protected function viewPath($starterDir = null): string
     {
         return ($starterDir ? "$starterDir." : '').(new Collection($this->getViewArray()))
-                ->map(fn($segment) => Str::kebab($segment))
-                ->implode('.');
+            ->map(fn ($segment) => Str::kebab($segment))
+            ->implode('.');
     }
 
     protected function viewPathDir($starterDir = null): string
     {
         return ($starterDir ? "$starterDir\\" : '').(new Collection($this->getViewArray()))
-                ->map(fn($segment) => Str::kebab($segment))
-                ->implode('\\');
+            ->map(fn ($segment) => Str::kebab($segment))
+            ->implode('\\');
     }
 
     protected function getViewArray(): array
@@ -48,7 +48,7 @@ trait ViewHandlerTrait
 
         $name = array_pop($segments);
 
-        $path = [...$segments,];
+        $path = [...$segments];
 
         $path[] = $name;
 
@@ -93,12 +93,13 @@ trait ViewHandlerTrait
 
         $filePath = normalizeSlashPath($viewsPath.DIRECTORY_SEPARATOR.$this->viewPathDir($dir)).$extension;
 
-        PathGuard::assertInside($filePath, (string)modulePath($this->getModuleInput(), null, true));
+        PathGuard::assertInside($filePath, (string) modulePath($this->getModuleInput(), null, true));
 
         $force = $this->hasOption('force') && $this->option('force');
 
-        if (!$force && $this->files->exists($filePath)) {
+        if (! $force && $this->files->exists($filePath)) {
             $this->components->warn(sprintf('The %s [%s] already exists, skipped (use --force to overwrite).', $label, $filePath));
+
             return;
         }
 
@@ -110,7 +111,9 @@ trait ViewHandlerTrait
             $this->files->get($stubPath)
         );
 
-        if ($this->files->put($filePath, $content) === false) throw new RuntimeException("Unable to write file: {$filePath}");
+        if ($this->files->put($filePath, $content) === false) {
+            throw new RuntimeException("Unable to write file: {$filePath}");
+        }
 
         $this->components->twoColumnDetail("$module| the {$label} file has been created.", $filePath);
     }

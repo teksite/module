@@ -11,9 +11,8 @@ use Teksite\Module\Exception\ModuleDependencyException;
 final class DependencyResolver
 {
     /**
-     * @param array<string, list<string>> $requires module => required modules; the key order is the tie-break order.
-     *                                              Dependencies that are not keys are ignored here, the caller validates them.
-     *
+     * @param  array<string, list<string>>  $requires  module => required modules; the key order is the tie-break order.
+     *                                                 Dependencies that are not keys are ignored here, the caller validates them.
      * @return list<string> module names, dependencies first
      *
      * @throws ModuleDependencyException on a circular dependency
@@ -25,7 +24,9 @@ final class DependencyResolver
         $state = [];
 
         $visit = static function (string $module, array $path) use (&$visit, &$sorted, &$state, $requires): void {
-            if (($state[$module] ?? 0) === 2) return;
+            if (($state[$module] ?? 0) === 2) {
+                return;
+            }
 
             if (($state[$module] ?? 0) === 1) {
                 $start = array_search($module, $path, true);

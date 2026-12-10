@@ -9,7 +9,7 @@ final class ProviderSourceInspectorTest extends TestCase
 {
     public function test_it_reads_namespace_class_and_imported_parent(): void
     {
-        $info = (new ProviderSourceInspector())->inspect(<<<'PHP'
+        $info = (new ProviderSourceInspector)->inspect(<<<'PHP'
 <?php
 
 namespace Lareon\Modules\Blog\App\Providers;
@@ -29,7 +29,7 @@ PHP);
 
     public function test_it_resolves_aliased_and_fully_qualified_parents(): void
     {
-        $aliased = (new ProviderSourceInspector())->inspect(<<<'PHP'
+        $aliased = (new ProviderSourceInspector)->inspect(<<<'PHP'
 <?php
 
 namespace A;
@@ -39,7 +39,7 @@ use Teksite\Module\Providers\Support\SelfModuleServiceProvider as Base;
 class P extends Base {}
 PHP);
 
-        $qualified = (new ProviderSourceInspector())->inspect(<<<'PHP'
+        $qualified = (new ProviderSourceInspector)->inspect(<<<'PHP'
 <?php
 
 namespace A;
@@ -53,7 +53,7 @@ PHP);
 
     public function test_it_reads_an_explicit_type_property(): void
     {
-        $info = (new ProviderSourceInspector())->inspect(<<<'PHP'
+        $info = (new ProviderSourceInspector)->inspect(<<<'PHP'
 <?php
 
 namespace A;
@@ -69,7 +69,7 @@ PHP);
 
     public function test_a_local_assignment_is_not_mistaken_for_the_type_property(): void
     {
-        $info = (new ProviderSourceInspector())->inspect(<<<'PHP'
+        $info = (new ProviderSourceInspector)->inspect(<<<'PHP'
 <?php
 
 namespace A;
@@ -88,7 +88,7 @@ PHP);
 
     public function test_class_constants_and_anonymous_classes_are_not_the_declared_class(): void
     {
-        $info = (new ProviderSourceInspector())->inspect(<<<'PHP'
+        $info = (new ProviderSourceInspector)->inspect(<<<'PHP'
 <?php
 
 namespace A;
@@ -108,7 +108,7 @@ PHP);
 
     public function test_source_that_declares_no_class_yields_nulls(): void
     {
-        $info = (new ProviderSourceInspector())->inspect("<?php\n\necho 'hello';\n");
+        $info = (new ProviderSourceInspector)->inspect("<?php\n\necho 'hello';\n");
 
         self::assertNull($info['class']);
         self::assertNull($info['parent']);

@@ -2,7 +2,6 @@
 
 namespace Teksite\Module\Console\Migrate;
 
-use Exception;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command as CommandAlias;
@@ -29,25 +28,29 @@ class RefreshCommands extends BasicMigrator
 
         try {
             $resetResult = $this->call('module:migrate-reset', array_filter([
-                '--module'            => array_reverse($modules),
-                '--database'          => $this->option('database'),
-                '--force'             => true,
-                '--step'              => $this->option('step'),
+                '--module' => array_reverse($modules),
+                '--database' => $this->option('database'),
+                '--force' => true,
+                '--step' => $this->option('step'),
                 '--continue-on-error' => $continue,
             ]));
 
-            if ($resetResult !== CommandAlias::SUCCESS) throw new RuntimeException('reset failed');
+            if ($resetResult !== CommandAlias::SUCCESS) {
+                throw new RuntimeException('reset failed');
+            }
 
             $this->components->info('✓ Reset completed successfully.');
 
             $migrateResult = $this->call('module:migrate', array_filter([
-                '--module'            => $modules,
-                '--database'          => $this->option('database'),
-                '--force'             => true,
+                '--module' => $modules,
+                '--database' => $this->option('database'),
+                '--force' => true,
                 '--continue-on-error' => $continue,
             ]));
 
-            if ($migrateResult !== CommandAlias::SUCCESS) throw new RuntimeException('migration failed');
+            if ($migrateResult !== CommandAlias::SUCCESS) {
+                throw new RuntimeException('migration failed');
+            }
 
             $this->successCount++;
 
@@ -55,9 +58,10 @@ class RefreshCommands extends BasicMigrator
             $this->failureCount++;
             Log::error($e);
 
-            if (!$continue) {
+            if (! $continue) {
                 $this->components->error('✗ '.$e->getMessage());
                 $this->showSummary('refresh');
+
                 return CommandAlias::FAILURE;
             }
         }
@@ -65,13 +69,15 @@ class RefreshCommands extends BasicMigrator
         if ($this->option('seed')) {
             try {
                 $seedingResult = $this->call('module:db-seed', array_filter([
-                    '--module'            => $modules,
-                    '--database'          => $this->option('database'),
-                    '--force'             => true,
+                    '--module' => $modules,
+                    '--database' => $this->option('database'),
+                    '--force' => true,
                     '--continue-on-error' => $continue,
                 ]));
 
-                if ($seedingResult !== CommandAlias::SUCCESS) throw new RuntimeException('seeding failed');
+                if ($seedingResult !== CommandAlias::SUCCESS) {
+                    throw new RuntimeException('seeding failed');
+                }
                 $this->successCount++;
 
             } catch (\Throwable $e) {
@@ -79,8 +85,9 @@ class RefreshCommands extends BasicMigrator
                 Log::error($e);
                 $this->components->error('✗ seeding failed: '.$e->getMessage());
 
-                if (!$continue) {
+                if (! $continue) {
                     $this->showSummary('refresh');
+
                     return CommandAlias::FAILURE;
                 }
             }
@@ -89,11 +96,13 @@ class RefreshCommands extends BasicMigrator
         if ($this->failureCount === 0) {
             $this->line('<fg=green>refreshing completed successfully.</>');
             $this->newLine();
+
             return CommandAlias::SUCCESS;
         }
 
         $this->line('<fg=red>refreshing failed to complete.</>');
         $this->newLine();
+
         return CommandAlias::FAILURE;
     }
 
@@ -112,7 +121,7 @@ class RefreshCommands extends BasicMigrator
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'module' => fn() => $this->components->choice(
+            'module' => fn () => $this->components->choice(
                 'Which module(s) do you want to refresh?',
                 $this->getAllModules(true),
                 multiple: true,

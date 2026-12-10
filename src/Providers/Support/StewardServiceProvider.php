@@ -3,7 +3,6 @@
 namespace Teksite\Module\Providers\Support;
 
 use Exception;
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Teksite\Module\Providers\Support\Concerns\RegistersModuleResources;
@@ -14,15 +13,11 @@ class StewardServiceProvider extends ServiceProvider
 
     /**
      * The name of the module.
-     *
-     * @var string
      */
     protected string $moduleName = 'Steward';
 
     /**
      * The lowercase version of the module name.
-     *
-     * @var string
      */
     protected string $lowerModuleName = 'steward';
 
@@ -51,7 +46,6 @@ class StewardServiceProvider extends ServiceProvider
         $this->registerModuleConfigFor($this->moduleName, $this->lowerModuleName, 'steward');
     }
 
-
     /**
      * @throws Exception
      */
@@ -79,7 +73,9 @@ class StewardServiceProvider extends ServiceProvider
      */
     protected function bootCommandSchedules(): void
     {
-        if (!method_exists($this, 'configureSchedules')) return;
+        if (! method_exists($this, 'configureSchedules')) {
+            return;
+        }
 
         $this->app->booted(function () {
             $schedule = $this->app->make(Schedule::class);

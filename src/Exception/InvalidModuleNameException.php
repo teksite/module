@@ -8,7 +8,7 @@ final class InvalidModuleNameException extends InvalidArgumentException
 {
     public static function invalidCharacters(string $input): self
     {
-        return new self(sprintf('The module name "%s" is invalid: use letters (a-z, A-Z) only.', self::printable($input),));
+        return new self(sprintf('The module name "%s" is invalid: use letters (a-z, A-Z) only.', self::printable($input)));
     }
 
     public static function tooLong(int $maxLength): self

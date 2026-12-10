@@ -5,8 +5,8 @@ namespace Teksite\Module\Console\Module;
 use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Formatter\OutputFormatterStyle;
+use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\Module\Traits\ModuleGeneratorCommandTrait;
 use Teksite\Module\Exception\UnsafePathException;
 use Teksite\Module\Support\PathGuard;
@@ -28,21 +28,22 @@ class StewardDestroy extends Command
      */
     public function handle(): int
     {
-        $dryRun = (bool)$this->option('dry-run');
+        $dryRun = (bool) $this->option('dry-run');
 
         $this->showStewardModules();
 
-        if (!$dryRun && !$this->option('yes') && !$this->confirm('Are you sure you want to delete STEWARD? It may affect the application.', false)) {
+        if (! $dryRun && ! $this->option('yes') && ! $this->confirm('Are you sure you want to delete STEWARD? It may affect the application.', false)) {
             $this->line('Aborted.');
+
             return self::SUCCESS;
         }
-
 
         $stewardName = 'Steward';
         $stewardPath = steward_path();
 
-        if (!File::isDirectory($stewardPath)) {
+        if (! File::isDirectory($stewardPath)) {
             $this->error("The {$stewardName} directory does not exist at {$stewardPath}.");
+
             return self::FAILURE;
         }
 
@@ -51,6 +52,7 @@ class StewardDestroy extends Command
             PathGuard::assertNotSymlink($stewardPath);
         } catch (UnsafePathException $exception) {
             $this->error($exception->getMessage());
+
             return self::FAILURE;
         }
 
@@ -58,15 +60,14 @@ class StewardDestroy extends Command
             ? "Simulating removal of <fg=cyan;options=bold>{$stewardName}</>..."
             : "Removing <fg=cyan;options=bold>{$stewardName}</>...");
 
-
-
         if ($dryRun) {
             $this->newLine();
             $this->info('<fg=yellow;options=bold>DRY-RUN</> No files or Composer configuration were changed.');
+
             return self::SUCCESS;
         }
 
-        if (!File::deleteDirectory($stewardPath)) {
+        if (! File::deleteDirectory($stewardPath)) {
             $this->newLine();
             $this->error("FAILED: Something went wrong while deleting {$stewardName}.");
 
@@ -79,6 +80,7 @@ class StewardDestroy extends Command
 
         $this->output->getFormatter()->setStyle('success', new OutputFormatterStyle('black', 'blue', ['bold']));
         $this->info("<success>SUCCESS</success> {$stewardName} deleted successfully.");
+
         return self::SUCCESS;
 
     }
@@ -87,15 +89,16 @@ class StewardDestroy extends Command
     {
         $stewardModules = array_filter(
             get_modules(),
-            static fn(array $module): bool => ($module['type'] ?? 'self') === 'steward',
+            static fn (array $module): bool => ($module['type'] ?? 'self') === 'steward',
         );
 
         $this->dependantModules = $stewardModules;
-        if ($stewardModules === []) return;
+        if ($stewardModules === []) {
+            return;
+        }
 
         $this->newLine();
         $this->warn('These modules work with Steward:');
-
 
         foreach (array_keys($stewardModules) as $name) {
             $this->line("  - {$name}");
@@ -103,13 +106,19 @@ class StewardDestroy extends Command
         $this->newLine();
     }
 
-    protected function confirmForceDelete(): bool{
+    protected function confirmForceDelete(): bool
+    {
 
         $force = $this->option('force');
-        if ($force) return true;
+        if ($force) {
+            return true;
+        }
 
-        if ($this->confirm('Are you sure you want to delete STEWARD? ')) return true;
+        if ($this->confirm('Are you sure you want to delete STEWARD? ')) {
+            return true;
+        }
         $this->line('Aborted.');
+
         return false;
     }
 

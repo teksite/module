@@ -9,7 +9,6 @@ use Throwable;
 
 class ResetCommands extends BasicMigrator
 {
-
     protected $name = 'module:migrate-reset';
 
     protected $description = 'Rollback all database migrations for a specific module or all modules';
@@ -29,7 +28,7 @@ class ResetCommands extends BasicMigrator
 
         $options = array_filter([
             'pretend' => $this->option('pretend'),
-            'step'    => $this->option('step'),
+            'step' => $this->option('step'),
         ]);
 
         $database = $this->getDatabaseConnection();
@@ -42,6 +41,7 @@ class ResetCommands extends BasicMigrator
         }
 
         $this->showSummary('reset');
+
         return $this->failureCount === 0 ? CommandAlias::SUCCESS : CommandAlias::FAILURE;
     }
 
@@ -50,7 +50,8 @@ class ResetCommands extends BasicMigrator
         $beforeMigrations = $this->getRanMigrationsForPath($migrationPath);
 
         if (empty($beforeMigrations)) {
-            $this->components->twoColumnDetail("  └─ No migrations to rollback", "<fg=yellow>⏭ skipped</>");
+            $this->components->twoColumnDetail('  └─ No migrations to rollback', '<fg=yellow>⏭ skipped</>');
+
             return;
         }
 
@@ -67,7 +68,7 @@ class ResetCommands extends BasicMigrator
         $rolledBackMigrations = array_diff($beforeMigrations, $afterMigrations);
 
         foreach ($rolledBackMigrations as $migration) {
-            $this->components->twoColumnDetail("<fg=gray>  └─ $migration</>", "<fg=yellow>✓ rolled back</>");
+            $this->components->twoColumnDetail("<fg=gray>  └─ $migration</>", '<fg=yellow>✓ rolled back</>');
         }
     }
 
@@ -86,12 +87,11 @@ class ResetCommands extends BasicMigrator
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'module' => fn() => $this->components->choice(
+            'module' => fn () => $this->components->choice(
                 'Which module(s) do you want to reset?',
                 $this->getAllModules(true),
                 multiple: true,
             ),
         ];
     }
-
 }
