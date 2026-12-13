@@ -105,6 +105,8 @@ final class PathGuard
 
     /**
      * @return list<string>
+     *
+     * @throws UnsafePathException
      */
     private static function splitSegments(string $path): array
     {
@@ -114,7 +116,7 @@ final class PathGuard
 
         $segments = preg_split('#[\\\\/]+#', rtrim($path, '\\/'));
 
-        return $segments === false ? [''] : array_values($segments);
+        return $segments === false ? [''] : $segments;
 
     }
 
