@@ -96,9 +96,7 @@ class ModuleServiceProvider extends ServiceProvider
         $this->bootCommands();
         $this->publish();
 
-        if (method_exists($this, 'optimizes')) {
-            $this->optimizes('module:cache', 'module:clear', 'modules');
-        }
+        $this->optimizes('module:cache', 'module:clear', 'modules');
     }
 
     public function registerConfig(): void

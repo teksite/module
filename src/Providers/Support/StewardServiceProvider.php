@@ -37,6 +37,8 @@ class StewardServiceProvider extends ServiceProvider
 
     /**
      * Register the service providers and merge the steward config.
+     *
+     * @throws Exception
      */
     public function register(): void
     {
@@ -73,10 +75,6 @@ class StewardServiceProvider extends ServiceProvider
      */
     protected function bootCommandSchedules(): void
     {
-        if (! method_exists($this, 'configureSchedules')) {
-            return;
-        }
-
         $this->app->booted(function () {
             $schedule = $this->app->make(Schedule::class);
             $this->configureSchedules($schedule);
@@ -100,6 +98,8 @@ class StewardServiceProvider extends ServiceProvider
 
     /**
      * Make the steward config publishable (it has been merged in register()).
+     *
+     * @throws Exception
      */
     protected function bootConfig(): void
     {
