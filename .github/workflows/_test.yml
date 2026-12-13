@@ -17,7 +17,7 @@ jobs:
             fail-fast: false
             matrix:
                 os: [ubuntu-latest]
-                php: ['8.2', '8.3', '8.4', '8.5']
+                php: ['8.2', '8.3', '8.4', '8.5', '8.6']
                 laravel: ['12.*', '13.*']
                 stability: [prefer-stable]
                 include:
@@ -81,3 +81,47 @@ jobs:
             - name: Run tests
               shell: bash
               run: composer test -- --display-skipped
+    static-analysis:
+        name: Static analysis (PHPStan)
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v6
+
+            - name: Set up PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  extensions: dom, curl, libxml, mbstring, zip, fileinfo, pdo, sqlite, pdo_sqlite
+                  coverage: none
+                  tools: composer:v2
+
+            - name: Install dependencies
+              run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress
+
+            - name: Run PHPStan
+              run: composer analyse -- --no-progress
+
+    code-style:
+        name: Code style (Pint)
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v6
+
+            - name: Set up PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  coverage: none
+                  tools: composer:v2
+
+            - name: Install dependencies
+              run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress
+
+            - name: Check code style
+              run: composer lint:check
