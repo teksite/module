@@ -157,6 +157,6 @@ trait RegistersModuleResources
      */
     private function moduleConfigFiles(string $module, string $configPath): array
     {
-        return module_registry()->find($module)?->configFiles ?? module_php_files($configPath);
+        return module_registry()->find($module)->configFiles ?? module_php_files($configPath);
     }
 }
