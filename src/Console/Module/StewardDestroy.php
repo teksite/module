@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Console\Formatter\OutputFormatterStyle;
 use Symfony\Component\Console\Input\InputOption;
-use Teksite\Module\Console\Module\Traits\ModuleGeneratorCommandTrait;
+use Teksite\Module\Console\Module\traits\ModuleGeneratorCommandTrait;
 use Teksite\Module\Exception\UnsafePathException;
 use Teksite\Module\Support\PathGuard;
 
