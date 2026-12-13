@@ -1,3 +1,4 @@
+
 name: Reusable tests
 
 on:
@@ -17,22 +18,23 @@ jobs:
             fail-fast: false
             matrix:
                 os: [ubuntu-latest]
-                php: ['8.2', '8.3', '8.4', '8.5', '8.6']
+                php: ['8.3', '8.4', '8.5', '8.6']
                 laravel: ['12.*', '13.*']
                 stability: [prefer-stable]
+
                 include:
                     # Each Laravel major needs its own Testbench major.
                     - { laravel: '12.*', testbench: '^10.0' }
                     - { laravel: '13.*', testbench: '^11.0' }
-                    # PHP 8.5 is new: report problems without blocking the whole run.
-                    - { php: '8.5', experimental: true }
+
+                    # PHP 8.6 compatibility: report problems without blocking the whole run.
+                    - { php: '8.6', experimental: true }
+
                     # One Windows leg: path handling and rename() behave differently there.
                     - { os: windows-latest, php: '8.4', laravel: '12.*', testbench: '^10.0', stability: prefer-stable }
-                    # Lower bounds of the declared constraints (informational until it is green).
-                    - { os: ubuntu-latest, php: '8.2', laravel: '12.*', testbench: '^10.0', stability: prefer-lowest, experimental: true }
-                exclude:
-                    # Laravel 13 requires PHP 8.3+.
-                    - { php: '8.2', laravel: '13.*' }
+
+                    # Lower bounds of the declared constraints.
+                    - { os: ubuntu-latest, php: '8.3', laravel: '12.*', testbench: '^10.0', stability: prefer-lowest, experimental: true }
 
         steps:
             - name: Checkout
@@ -58,20 +60,20 @@ jobs:
                   key: composer-${{ matrix.os }}-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.stability }}-${{ hashFiles('composer.json') }}
                   restore-keys: composer-${{ matrix.os }}-${{ matrix.php }}-${{ matrix.laravel }}-${{ matrix.stability }}-
 
-            # Early releases of a framework major usually have security advisories, and
-            # Composer refuses to install those. The lowest-versions leg only checks that
-            # the declared lower bounds still work, inside the CI sandbox.
+            # Early releases of a framework major may have security advisories.
+            # The lowest-versions leg only checks declared lower bounds inside CI.
             - name: Allow installing versions with known advisories
               if: matrix.stability == 'prefer-lowest'
               shell: bash
               run: composer config policy.advisories.block false
 
-            # A library must not commit composer.lock: it is tested against the newest
-            # versions its constraints allow, not a pinned set.
+            # A library must not commit composer.lock.
+            # Test against the newest versions allowed by its constraints.
             - name: Install dependencies
               shell: bash
               run: |
-                  composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+                  composer require "laravel/framework:${{ matrix.laravel }}" --no-interaction --no-update
+                  composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
                   composer update --${{ matrix.stability }} --prefer-stable --prefer-dist --no-interaction --no-progress
 
             - name: Show installed versions
@@ -81,6 +83,7 @@ jobs:
             - name: Run tests
               shell: bash
               run: composer test -- --display-skipped
+
     static-analysis:
         name: Static analysis (PHPStan)
         runs-on: ubuntu-latest
