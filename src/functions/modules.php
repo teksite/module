@@ -56,7 +56,7 @@ if (! function_exists('get_modules_bootstrap')) {
      * Get the raw array of installed modules, in load order.
      *
      * @param  bool  $fresh  force re-reading from disk
-     * @return array<string, array{provider: string, active: bool, type: string}>
+     * @return array<string, array{provider: string, active?: bool, type?: string}>
      */
     function get_modules_bootstrap(bool $fresh = false): array
     {
@@ -72,7 +72,7 @@ if (! function_exists('get_modules')) {
     /**
      * get arrays of installed modules
      *
-     * @return array<string, array{provider: string, active: bool, type: string}>
+     * @return array<string, array{provider: string, active?: bool, type?: string}>
      */
     function get_modules(): array
     {
@@ -200,7 +200,7 @@ if (! function_exists('module_path')) {
      * @param  string|null  $path  desired path
      * @param  bool  $absolute  absolute or relative from the project path
      */
-    function module_path(?string $moduleName = null, ?string $path = null, bool $absolute = true): ?string
+    function module_path(?string $moduleName = null, ?string $path = null, bool $absolute = true): string
     {
         $modulesRootPath = config('modules.main_path', 'lareon').DIRECTORY_SEPARATOR.config('modules.module.directory', 'modules');
 
@@ -242,7 +242,7 @@ if (! function_exists('module_resource_path')) {
     /**
      * return module resource path
      */
-    function module_resource_path(string $moduleName, ?string $path = null, bool $absolute = false): ?string
+    function module_resource_path(string $moduleName, ?string $path = null, bool $absolute = false): string
     {
         return module_path($moduleName, DIRECTORY_SEPARATOR.'resources'.DIRECTORY_SEPARATOR.$path, $absolute);
     }
@@ -396,7 +396,7 @@ if (! function_exists('steward_resource_path')) {
     /**
      *  return steward resource path
      */
-    function steward_resource_path(?string $path = null, bool $absolute = false): ?string
+    function steward_resource_path(?string $path = null, bool $absolute = false): string
     {
         return steward_path('resources'.($path ? '/'.ltrim($path, '/\\') : ''), $absolute);
     }
@@ -448,7 +448,7 @@ if (! function_exists('modulePath')) {
      *
      * @throws Exception
      */
-    function modulePath(string $module, ?string $path = null, bool $absolute = false, bool $throwOnSteward = true): ?string
+    function modulePath(string $module, ?string $path = null, bool $absolute = false, bool $throwOnSteward = true): string
     {
         return in_array($module, ['steward', 'Steward'], true)
             ? steward_path($path, $absolute)

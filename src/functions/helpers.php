@@ -45,9 +45,9 @@ if (! function_exists('humanReadableVarExport')) {
 
         if ($return) {
             return $export;
-        } else {
-            echo $export;
         }
+
+        echo $export;
     }
 }
 

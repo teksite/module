@@ -56,8 +56,7 @@ trait ModuleGeneratorTrait
 
         $normalizedInputPath = trim(str_replace('\\', '/', $path), '/');
 
-        $bestPrefix = null;
-        $bestBaseDir = null;
+        $best = null;
 
         foreach ($autoloadPsr4 as $namespacePrefix => $baseDirs) {
             foreach ((array) $baseDirs as $baseDir) {
@@ -71,20 +70,19 @@ trait ModuleGeneratorTrait
                     || $normalizedInputPath === $normalizedBaseDir
                     || str_starts_with($normalizedInputPath, $normalizedBaseDir.'/');
 
-                if ($matches && ($bestBaseDir === null || strlen($normalizedBaseDir) > strlen($bestBaseDir))) {
-                    $bestPrefix = (string) $namespacePrefix;
-                    $bestBaseDir = $normalizedBaseDir;
+                if ($matches && ($best === null || strlen($normalizedBaseDir) > strlen($best['dir']))) {
+                    $best = ['prefix' => (string) $namespacePrefix, 'dir' => $normalizedBaseDir];
                 }
             }
         }
 
-        if ($bestPrefix === null || $bestBaseDir === null) {
-            throw new RuntimeException("Unable to detect the namespace of module [$module]: no PSR-4 entry of its composer.json matches [$path].");
+        if ($best === null) {
+            throw new RuntimeException("Unable to detect the namespace of module [{$module}]: no PSR-4 entry of its composer.json matches [{$path}].");
         }
 
-        $remainingPath = trim(substr($normalizedInputPath, strlen($bestBaseDir)), '/');
+        $remainingPath = trim(substr($normalizedInputPath, strlen($best['dir'])), '/');
 
-        $finalNamespace = rtrim($bestPrefix, '\\').'\\';
+        $finalNamespace = rtrim($best['prefix'], '\\').'\\';
 
         if ($remainingPath !== '') {
             $finalNamespace .= str_replace('/', '\\', $remainingPath);

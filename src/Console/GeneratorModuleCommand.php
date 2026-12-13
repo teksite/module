@@ -91,7 +91,7 @@ abstract class GeneratorModuleCommand extends Command
         parent::__construct();
 
         if ($this->usesCreatesMatchingTestTrait()) {
-            $this->addTestOptions();
+            $this->addTestOptions(); // @phpstan-ignore method.notFound (defined by the test trait, guarded above)
         }
 
         $this->files = $files;
@@ -220,7 +220,7 @@ abstract class GeneratorModuleCommand extends Command
     private function handleTestCreationIfNeeded(string $fullFilePath): void
     {
         if ($this->usesCreatesMatchingTestTrait()) {
-            $this->handleTestCreation($fullFilePath);
+            $this->handleTestCreation($fullFilePath); // @phpstan-ignore method.notFound (defined by the test trait, guarded above)
         }
     }
 

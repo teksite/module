@@ -115,6 +115,7 @@ final class PathGuard
         $segments = preg_split('#[\\\\/]+#', rtrim($path, '\\/'));
 
         return $segments === false ? [''] : array_values($segments);
+
     }
 
     private static function isStrictlyInside(string $path, string $root): bool
