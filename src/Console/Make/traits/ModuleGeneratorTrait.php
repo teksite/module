@@ -79,7 +79,7 @@ trait ModuleGeneratorTrait
         }
 
         if ($bestPrefix === null || $bestBaseDir === null) {
-            throw new RuntimeException("Unable to detect the namespace of module [{$module}]: no PSR-4 entry of its composer.json matches [{$path}].");
+            throw new RuntimeException("Unable to detect the namespace of module [$module]: no PSR-4 entry of its composer.json matches [$path].");
         }
 
         $remainingPath = trim(substr($normalizedInputPath, strlen($bestBaseDir)), '/');

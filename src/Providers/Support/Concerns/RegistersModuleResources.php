@@ -5,6 +5,7 @@ namespace Teksite\Module\Providers\Support\Concerns;
 use Exception;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\View\Compilers\BladeCompiler;
+use Teksite\Module\Support\LivewireComponentFinder;
 
 /**
  * The resource loading shared by module, steward and headquarter providers.
@@ -52,6 +53,9 @@ trait RegistersModuleResources
         $this->registerModuleConfig($configPath, $lower, $this->moduleConfigFiles($module, $configPath));
     }
 
+    /**
+     * @throws Exception
+     */
     protected function publishModuleConfigFor(string $module, string $lower, string $scope): void
     {
         $configPath = $this->moduleConfigPath($module, $scope);
