@@ -4,7 +4,7 @@ use Illuminate\Broadcasting\BroadcastManager;
 use Illuminate\Support\Facades\Broadcast;
 use Livewire\Livewire;
 
-if (!function_exists('normalizeSlashPath')) {
+if (! function_exists('normalizeSlashPath')) {
     function normalizeSlashPath(string $path, string $separator = DIRECTORY_SEPARATOR): string
     {
         $normalizedPath = preg_replace('#[\\\\/]+#', DIRECTORY_SEPARATOR, $path);
@@ -13,7 +13,7 @@ if (!function_exists('normalizeSlashPath')) {
     }
 }
 
-if (!function_exists('normalizeSlashNamespace')) {
+if (! function_exists('normalizeSlashNamespace')) {
     /**
      *  Normalize any mix of "/" and "\" into a valid PHP namespace separator ("\").
      */
@@ -25,7 +25,7 @@ if (!function_exists('normalizeSlashNamespace')) {
     }
 }
 
-if (!function_exists('humanReadableVarExport')) {
+if (! function_exists('humanReadableVarExport')) {
 
     /**
      * Convert array() to [ ].
@@ -36,9 +36,9 @@ if (!function_exists('humanReadableVarExport')) {
     {
         $export = var_export($expression, true);
         $patterns = [
-            "/array \(/"                       => '[',
-            "/^([ ]*)\)(,?)$/m"                => '$1]$2',
-            "/=>[ ]?\n[ ]+\[/"                 => '=> [',
+            "/array \(/" => '[',
+            "/^([ ]*)\)(,?)$/m" => '$1]$2',
+            "/=>[ ]?\n[ ]+\[/" => '=> [',
             "/([ ]*)(\'[^\']+\') => ([\[\'])/" => '$1$2 => $3',
         ];
         $export = preg_replace(array_keys($patterns), array_values($patterns), $export);
@@ -53,7 +53,7 @@ if (!function_exists('humanReadableVarExport')) {
     }
 }
 
-if (!function_exists('isBroadcastingInstalled')) {
+if (! function_exists('isBroadcastingInstalled')) {
     /**
      * Whether Laravel's broadcasting is actually available to use.
      *
@@ -71,7 +71,7 @@ if (!function_exists('isBroadcastingInstalled')) {
     }
 }
 
-if (!function_exists('isLivewireInstalled')) {
+if (! function_exists('isLivewireInstalled')) {
     /**
      * Whether Livewire (v4) is installed, so module Livewire components can
      * be safely registered/loaded.

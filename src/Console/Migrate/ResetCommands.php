@@ -29,8 +29,7 @@ class ResetCommands extends BasicMigrator
         if ($this->option('step')) {
             $this->components->warn('The --step option is ignored: module:migrate-reset always rolls back every migration of the module.');
         }
-        $options = ['pretend' => (bool)$this->option('pretend')];
-
+        $options = ['pretend' => (bool) $this->option('pretend')];
 
         $database = $this->getDatabaseConnection();
         $this->ensureMigrationTableExists($database);
@@ -52,6 +51,7 @@ class ResetCommands extends BasicMigrator
 
         if (empty($beforeMigrations)) {
             $this->components->twoColumnDetail('  └─ No migrations to rollback', '<fg=yellow>⏭ skipped</>');
+
             return;
         }
 
@@ -61,7 +61,7 @@ class ResetCommands extends BasicMigrator
             $this->migrator->setConnection($database);
             $this->migrator->path($migrationPath);
 
-            $this->migrator->reset([$migrationPath], (bool)($options['pretend'] ?? false));
+            $this->migrator->reset([$migrationPath], (bool) ($options['pretend'] ?? false));
         });
 
         $afterMigrations = $this->getRanMigrationsForPath($migrationPath);
@@ -87,7 +87,7 @@ class ResetCommands extends BasicMigrator
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'module' => fn() => $this->components->choice(
+            'module' => fn () => $this->components->choice(
                 'Which module(s) do you want to reset?',
                 $this->getAllModules(true),
                 multiple: true,
