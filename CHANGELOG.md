@@ -4,7 +4,7 @@ All notable changes to `teksite/module` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.0.0] 
 
 This section describes the changes of the 4.x branch compared with the last published release, `3.0.13`. It will become `4.0.0`. See [UPGRADE.md](UPGRADE.md) for how to adapt an existing project.
 
@@ -81,25 +81,25 @@ This section describes the changes of the 4.x branch compared with the last publ
 - Names, paths and namespaces that end up in the file system or in generated code are validated; paths with `..`, absolute paths and symbolic links below the module root are refused, and nothing is overwritten without `--force`.
 - Registry and manifest files are validated before use and are written atomically.
 
-## [3.0.13] - 2026-07-25
+## [3.0.13] 
 
 ### Fixed
 
 - The trash controller generator.
 
-## [3.0.12] - 2026-06-06
+## [3.0.12]
 
 ### Fixed
 
 - The namespace used to load the translation files of modules.
 
-## [3.0.11] - 2026-05-24
+## [3.0.11]
 
 ### Fixed
 
 - An issue in `module:db-seed`.
 
-## [3.0.9] - 2026-05-20
+## [3.0.9]
 
 ### Added
 
@@ -109,19 +109,19 @@ This section describes the changes of the 4.x branch compared with the last publ
 
 - Code cleanup.
 
-## [3.0.8] - 2026-05-17
+## [3.0.8]
 
 ### Fixed
 
 - The order of the modules when migration files are rolled back (it is now reversed).
 
-## [3.0.7] - 2026-05-17
+## [3.0.7]
 
 ### Added
 
 - The migration commands check whether a module that is missing from the registry is Steward.
 
-## [3.0.0] - 2026-05-12
+## [3.0.0]
 
 ### Added
 
@@ -132,31 +132,31 @@ This section describes the changes of the 4.x branch compared with the last publ
 - The package was refactored and restyled.
 - The package was merged with `teksite/lareon`.
 
-## [2.0.4] - 2025-12-16
+## [2.0.4]
 
 ### Fixed
 
 - A minor bug.
 
-## [2.0.2] - 2025-07-03
+## [2.0.2]
 
 ### Fixed
 
 - Several bugs.
 
-## [2.0.1] - 2025-05-05
+## [2.0.1]
 
 ### Added
 
 - The enable and disable commands.
 
-## [2.0.0] - 2025-05-05
+## [2.0.0] 
 
 ### Added
 
 - Support for Laravel 12.
 
-## [0.1.0] - 2025-02-03
+## [0.1.0]
 
 ### Added
 
@@ -166,7 +166,7 @@ This section describes the changes of the 4.x branch compared with the last publ
 
 - Several bugs.
 
-## [0.0.4] - 2025-02-02
+## [0.0.4]
 
 ### Added
 
