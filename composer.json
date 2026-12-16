@@ -12,7 +12,7 @@
     ],
     "authors": [
         {
-            "name": "sina zangibadn",
+            "name": "Sina Zangiband",
             "email": "teksite.design@gmail.com"
         }
     ],
@@ -47,7 +47,7 @@
     },
     "suggest": {
         "wikimedia/composer-merge-plugin": "Only needed for the \"composer\" autoload mode (modules.autoload.mode): it merges the composer.json files of the modules so `composer dump-autoload -o` can build a classmap for them.",
-        "livewire/livewire": "Reserved for Livewire component discovery of modules and steward (^3.0)."
+        "livewire/livewire": "Needed to discover and register the Livewire components of modules and steward (^3.0|^4.0)."
     },
     "extra": {
         "laravel": {
