@@ -172,7 +172,7 @@ This section describes the changes of the 4.x branch compared with the last publ
 
 - A package to create modules for Laravel, compatible with Lareon.
 
-[Unreleased]: https://github.com/teksite/module/compare/3.0.13...dev-v4
+[4.0.0]: https://github.com/teksite/module/compare/3.0.13...dev-v4
 [3.0.13]: https://github.com/teksite/module/releases/tag/3.0.13
 [3.0.12]: https://github.com/teksite/module/releases/tag/3.0.12
 [3.0.11]: https://github.com/teksite/module/releases/tag/3.0.11
