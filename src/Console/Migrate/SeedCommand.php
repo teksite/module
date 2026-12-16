@@ -9,25 +9,25 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\BasicMigrator;
 use Teksite\Module\Contract\MigrationContract;
+use Throwable;
 
 class SeedCommand extends BasicMigrator implements MigrationContract
 {
-
     protected $name = 'module:db-seed';
 
     protected $description = 'Seed database records for specific modules or all modules';
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
-    protected function handler(array $modules,): int
+    protected function handler(array $modules): int
     {
+        $this->resetStats();
+
         $this->components->info('Seeding module databases...');
 
-        $isForce = $this->option('force');
-
         foreach ($modules as $module) {
-            $this->seedModule($module, $isForce);
+            $this->seedModule($module);
         }
 
         $this->showSummary('Seeding ');
@@ -37,14 +37,17 @@ class SeedCommand extends BasicMigrator implements MigrationContract
 
     /**
      * Seed a single module
+     *
+     * @throws Throwable
      */
-    private function seedModule(string $module, bool $isForce,): void
+    private function seedModule(string $module): void
     {
         $seederClass = $this->getSeederClass($module);
 
-        if (!$seederClass) {
+        if (! $seederClass) {
             $this->warn("Seeder not found for module: {$module}");
             $this->addFailureItem($module);
+
             return;
         }
 
@@ -52,22 +55,24 @@ class SeedCommand extends BasicMigrator implements MigrationContract
 
         try {
             $this->line("<fg=cyan;options=bold> $module</>");
-            $time = $this->showTimedDetail(
+            $this->showTimedDetail(
                 "<fg=gray> └─$seederClass</>",
-                function () use ($seederClass, $database, $isForce) {
-                    $this->executeSeeder($seederClass, $database, $isForce);
+                function () use ($seederClass, $database) {
+                    $this->executeSeeder($seederClass, $database);
                 },
             );
 
             $this->addSuccessItem($module);
 
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error($e);
 
             $this->components->twoColumnDetail("Seeding: {$module}", "<fg=red>Error: {$e->getMessage()}</>");
             $this->addFailureItem($module);
 
-            if (!$this->option('force')) throw $e;
+            if (! $this->shouldContinueOnError()) {
+                throw $e;
+            }
         }
     }
 
@@ -76,7 +81,7 @@ class SeedCommand extends BasicMigrator implements MigrationContract
      *
      * @throws \Exception
      */
-    private function getSeederClass(string $module,): ?string
+    private function getSeederClass(string $module): ?string
     {
         $seederClass = moduleNamespace($module)."\\Database\\Seeders\\{$module}DatabaseSeeder";
 
@@ -84,36 +89,32 @@ class SeedCommand extends BasicMigrator implements MigrationContract
     }
 
     /**
-     * Execute the seeder
-     *
      * @throws BindingResolutionException
      */
-    private function executeSeeder(string $seederClass, string $database, bool $isForce,): void
+    private function executeSeeder(string $seederClass, string $database): void
     {
         $seeder = $this->laravel->make($seederClass);
 
         $seeder->setContainer($this->laravel);
 
-        if (method_exists($seeder, 'setCommand')) $seeder->setCommand($this);
+        if (method_exists($seeder, 'setCommand')) {
+            $seeder->setCommand($this);
+        }
 
-
-        $this->usingDatabase($database, function () use ($seeder, $isForce) {
+        $this->usingDatabase($database, function () use ($seeder) {
             Model::unguarded(function () use ($seeder) {
                 $seeder->__invoke();
             });
         });
     }
 
-
-    /**
-     * Get the console command options
-     */
     protected function getOptions(): array
     {
         return [
             ['module', 'M', InputOption::VALUE_IS_ARRAY | InputOption::VALUE_OPTIONAL, 'Specific modules to seed (comma-separated or multiple values)', []],
             ['database', null, InputOption::VALUE_OPTIONAL, 'Database connection to use for seeding'],
-            ['force', null, InputOption::VALUE_NONE, 'Force seed operation even in production'],
+            ['force', null, InputOption::VALUE_NONE, 'Force the operation to run when in production'],
+            ['continue-on-error', null, InputOption::VALUE_NONE, 'Go on with the next module when one fails'],
         ];
     }
 }

@@ -6,11 +6,11 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Teksite\Module\Console\GeneratorModuleCommand;
+
 use function Laravel\Prompts\select;
 
 class EnumMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -27,15 +27,12 @@ class EnumMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Enum';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -43,15 +40,16 @@ class EnumMakeCommand extends GeneratorModuleCommand
         if ($this->option('string') || $this->option('int')) {
             return $this->resolveStubPath('stubs/enum.backed.stub');
         }
+
         return $this->resolveStubPath('stubs/enum.stub');
     }
 
     protected function path(): string
     {
         return match (true) {
-            is_dir(module_path($this->getModuleInput(), 'app/Enums'))        => 'app/Enums',
+            is_dir(module_path($this->getModuleInput(), 'app/Enums')) => 'app/Enums',
             is_dir(module_path($this->getModuleInput(), 'app/Enumerations')) => 'app/Enumerations',
-            default                                                          => 'app/Enums',
+            default => 'app/Enums',
         };
     }
 
@@ -64,7 +62,6 @@ class EnumMakeCommand extends GeneratorModuleCommand
         return ['{{ type }}' => $type];
     }
 
-
     protected function getOptions(): array
     {
         return [
@@ -76,22 +73,22 @@ class EnumMakeCommand extends GeneratorModuleCommand
 
     /**
      * Interact further with the user if they were prompted for missing arguments.
-     *
-     * @param InputInterface  $input
-     * @param OutputInterface $output
-     * @return void
      */
-    protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output,): void
+    protected function afterPromptingForMissingArguments(InputInterface $input, OutputInterface $output): void
     {
-        if ($this->didReceiveOptions($input)) return;
+        if ($this->didReceiveOptions($input)) {
+            return;
+        }
 
         $type = select('Which type of enum would you like?', [
-            'pure'   => 'Pure enum',
+            'pure' => 'Pure enum',
             'string' => 'Backed enum (String)',
-            'int'    => 'Backed enum (Integer)',
+            'int' => 'Backed enum (Integer)',
         ]);
 
-        if ($type !== 'pure') $input->setOption($type, true);
+        if ($type !== 'pure') {
+            $input->setOption($type, true);
+        }
 
     }
 }

@@ -7,7 +7,6 @@ use Teksite\Module\Console\GeneratorModuleCommand;
 
 class ProviderMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -24,15 +23,12 @@ class ProviderMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Provider';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -57,8 +53,6 @@ class ProviderMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -66,6 +60,4 @@ class ProviderMakeCommand extends GeneratorModuleCommand
             ['force', 'f', InputOption::VALUE_NONE, "Create the class or file even if the {$this->type} already exists"],
         ];
     }
-
-
 }

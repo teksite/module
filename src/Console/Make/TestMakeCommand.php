@@ -8,7 +8,6 @@ use Teksite\Module\Contract\TestGenerator;
 
 class TestMakeCommand extends GeneratorModuleCommand implements TestGenerator
 {
-
     /**
      * The console command name.
      *
@@ -25,15 +24,12 @@ class TestMakeCommand extends GeneratorModuleCommand implements TestGenerator
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Test';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -62,8 +58,6 @@ class TestMakeCommand extends GeneratorModuleCommand implements TestGenerator
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -75,10 +69,11 @@ class TestMakeCommand extends GeneratorModuleCommand implements TestGenerator
         ];
     }
 
-
     protected function usingPest(): bool
     {
-        if ($this->option('phpunit')) return false;
+        if ($this->option('phpunit')) {
+            return false;
+        }
 
         return $this->option('pest')
             || (function_exists('\Pest\\version') &&

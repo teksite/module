@@ -1,0 +1,13 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    paths:
+        - src
+    excludePaths:
+        - src/Console/Make/stubs
+        - src/Console/Module/stubs
+    # Run "vendor/bin/phpstan analyse --generate-baseline" once to record the
+    # findings of code that has not been refactored yet, then include the
+    # generated phpstan-baseline.neon above.

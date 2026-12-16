@@ -2,60 +2,75 @@
 
 namespace Teksite\Module\Providers\Support;
 
-use Illuminate\Support\Facades\Blade;
+use Exception;
 use Illuminate\Support\ServiceProvider;
-use Teksite\Module\Providers\Support\Concerns\PublishesModuleConfig;
+use Teksite\Module\Enums\ModuleType;
+use Teksite\Module\Providers\Support\Concerns\RegistersModuleResources;
 
 class ModulesHeadquarterServiceProvider extends ServiceProvider
 {
-    use PublishesModuleConfig;
+    use RegistersModuleResources;
 
     protected ?array $cachedAvailableModule = null;
 
-    public function register(): void {}
+    /**
+     * @throws Exception
+     */
+    public function register(): void
+    {
 
+        if (! is_steward_installed()) {
+            return;
+        }
+
+        foreach ($this->getAvailableModules() as $module => $name) {
+            $this->registerModuleConfigFor($module, $name, 'module');
+        }
+    }
+
+    /**
+     * @throws Exception
+     */
     public function boot(): void
     {
-        if (!isStewardInstalled()) return;
+        if (! is_steward_installed()) {
+            return;
+        }
 
         $this->bootTranslations();
         $this->bootConfig();
         $this->bootViews();
+        $this->bootLivewireComponents();
         $this->bootMigrations();
 
     }
 
     private function getAvailableModules(): array
     {
-        if (!empty($this->cachedAvailableModule)) return $this->cachedAvailableModule;
-
-        $modules = array_filter(get_enabled_modules(), function ($module,) {
-            return ($module['type'] ?? 'self') === 'steward';
-        });
+        if ($this->cachedAvailableModule !== null) {
+            return $this->cachedAvailableModule;
+        }
 
         $result = [];
-        foreach (array_keys($modules) as $module) {
-            $result[$module] = strtolower($module);
+
+        foreach (module_registry()->enabled() as $definition) {
+            if ($definition->type === ModuleType::StewardManaged) {
+                $result[$definition->name] = strtolower($definition->name);
+            }
         }
+
         return $this->cachedAvailableModule = $result;
     }
 
     /**
      * boot translations.
+     *
+     * @throws Exception
      */
     protected function bootTranslations(): void
     {
         foreach ($this->getAvailableModules() as $module => $name) {
-            $langPath = resource_path('lang/modules/'.$name);
-
-            if (is_dir($langPath)) {
-                $this->loadTranslationsFrom($langPath, $name);
-                $this->loadJsonTranslationsFrom($langPath);
-            } else {
-                $moduleLangPath = module_path($module, config('modules.module.lang_path', 'lang'));
-                $this->loadTranslationsFrom($moduleLangPath, $name);
-                $this->loadJsonTranslationsFrom($moduleLangPath);
-            }
+            $this->loadModuleTranslations($module, $name, 'module');
         }
     }
 
@@ -65,57 +80,53 @@ class ModulesHeadquarterServiceProvider extends ServiceProvider
     protected function bootConfig(): void
     {
         foreach ($this->getAvailableModules() as $module => $name) {
-            $configPath = module_path($module, config('modules.module.config_path', 'config'));
-            $this->publishModuleConfig($configPath, $name);
+            $this->publishModuleConfigFor($module, $name, 'module');
         }
     }
 
     /**
-     * Register views.
-     *
-     * @throws \Exception
+     * @throws Exception
      */
     protected function bootViews(): void
     {
         foreach ($this->getAvailableModules() as $module => $name) {
+            $this->loadModuleViews($module, $name, 'module');
+        }
+    }
 
-            $viewPath = resource_path('views/modules/'.$name);
-            $sourcePath = module_path($module, config('modules.module.view', 'resources/views'));
-
-            $this->publishes([$sourcePath => $viewPath], ['views', $name.'-module-views']);
-            $this->loadViewsFrom(array_merge($this->publishableViewPaths($name), [$sourcePath]), $name);
-
-            $componentNamespace = module_namespace($module).'\\App\\View\\Components';
-
-            Blade::componentNamespace($componentNamespace, $name);
+    /**
+     * @throws Exception
+     */
+    protected function bootLivewireComponents(): void
+    {
+        foreach ($this->getAvailableModules() as $module => $name) {
+            $this->loadModuleLivewire($module, $name);
         }
     }
 
     /**
      * Get the paths where the module views are published.
      */
-    protected function publishableViewPaths(string $name,): array
+    protected function publishableViewPaths(string $name): array
     {
         $paths = [];
 
         foreach (config('view.paths') as $path) {
-            if (is_dir($path . '/modules/' . $name)) {
-                $paths[] = $path . '/modules/' . $name;
+            if (is_dir($path.'/modules/'.$name)) {
+                $paths[] = $path.'/modules/'.$name;
             }
         }
+
         return $paths;
     }
 
     /**
-     * boot migration file
-     *
-     * @return void
+     * @throws Exception
      */
     protected function bootMigrations(): void
     {
-        foreach ($this->getAvailableModules() as $module => $name) {
-            $generatorMigrationPath = config('modules.module.migration_path') ?? 'database/migrations';
-            $this->loadMigrationsFrom(module_path($module, $generatorMigrationPath));
+        foreach ($this->getAvailableModules() as $module) {
+            $this->loadModuleMigrations($module, 'module');
         }
     }
 }

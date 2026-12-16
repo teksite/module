@@ -1,0 +1,17 @@
+<?php
+
+namespace {{ testNamespace }};
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\WithFaker;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class {{ testClass }} extends TestCase
+{
+    public function test_renders_successfully(): void
+    {
+        Livewire::test({{ target }})
+            ->assertStatus(200);
+    }
+}

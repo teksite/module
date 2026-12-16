@@ -2,36 +2,29 @@
 
 namespace Teksite\Module\Providers\Support;
 
-use Illuminate\Support\Facades\Blade;
+use Exception;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
-use Teksite\Module\Providers\Support\Concerns\PublishesModuleConfig;
+use Teksite\Module\Providers\Support\Concerns\RegistersModuleResources;
 
 class BaseModuleServiceProvider extends ServiceProvider
 {
-    use PublishesModuleConfig;
+    use RegistersModuleResources;
 
     /**
      * The name of the module.
-     *
-     * @var string
      */
     protected string $moduleName;
 
     /**
      * The lowercase version of the module name.
-     *
-     * @var string
      */
     protected string $lowerModuleName;
 
-
     /**
      *  module type (self|steward)
-     *
-     * @var string
      */
-    protected string $type = "self";
+    protected string $type = 'self';
 
     /**
      * Command classes to register.
@@ -48,15 +41,24 @@ class BaseModuleServiceProvider extends ServiceProvider
     protected array $providers = [];
 
     /**
-     * Register the service providers.
+     * Register the service providers and merge the config of a standalone module.
+     * Merging happens here (not in boot) so other providers can already read it.
+     *
+     * @throws Exception
      */
     public function register(): void
     {
         foreach ($this->providers as $provider) {
             $this->app->register($provider);
         }
+        if ($this->type === 'self') {
+            $this->registerModuleConfigFor($this->moduleName, $this->lowerModuleName, 'module');
+        }
     }
 
+    /**
+     * @throws Exception
+     */
     public function boot(): void
     {
         if ($this->type === 'self') {
@@ -65,6 +67,7 @@ class BaseModuleServiceProvider extends ServiceProvider
             $this->bootTranslations();
             $this->bootConfig();
             $this->bootViews();
+            $this->bootLivewireComponents();
             $this->bootMigrations();
         } elseif ($this->type === 'steward') {
             $this->bootCommands();
@@ -77,7 +80,7 @@ class BaseModuleServiceProvider extends ServiceProvider
      */
     protected function bootCommands(): void
     {
-        $this->commands($this->commands ?? []);
+        $this->commands($this->commands);
     }
 
     /**
@@ -85,88 +88,55 @@ class BaseModuleServiceProvider extends ServiceProvider
      */
     protected function bootCommandSchedules(): void
     {
-        if (!method_exists($this, 'configureSchedules')) return;
-
-        $this->app->booted(function () {
-            $schedule = $this->app->make(Schedule::class);
-            $this->configureSchedules($schedule);
-        });
+        $this->registerCommandSchedules();
     }
 
     /**
      * Define module schedules.
      */
-    protected function configureSchedules(Schedule $schedule,): void {}
+    protected function configureSchedules(Schedule $schedule): void {}
 
     /**
      * boot translations.
      */
     protected function bootTranslations(): void
     {
-        $langPath = resource_path('lang/modules/'.$this->lowerModuleName);
-
-        if (is_dir($langPath)) {
-            $this->loadTranslationsFrom($langPath, $this->lowerModuleName);
-            $this->loadJsonTranslationsFrom($langPath);
-        } else {
-            $moduleLangPath = module_path($this->lowerModuleName, config('modules.module.lang_path', 'lang'));
-            $this->loadTranslationsFrom($moduleLangPath, $this->lowerModuleName);
-            $this->loadJsonTranslationsFrom($moduleLangPath);
-        }
+        $this->loadModuleTranslations($this->moduleName, $this->lowerModuleName, 'module');
     }
 
     /**
-     * Register config.
+     * Make the module config publishable (it has been merged in register()).
      */
     protected function bootConfig(): void
     {
-        $configPath = module_path($this->moduleName, config('modules.module.config_path', 'config'));
-        $this->publishModuleConfig($configPath, $this->lowerModuleName);
+        $this->publishModuleConfigFor($this->moduleName, $this->lowerModuleName, 'module');
     }
 
     /**
      * Register views.
      *
-     * @throws \Exception
+     * @throws Exception
      */
     protected function bootViews(): void
     {
-        $viewPath = resource_path('views/modules/'.$this->lowerModuleName);
-        $sourcePath = module_path($this->moduleName, config('modules.module.view', 'resources/views'));
-
-        $this->publishes([$sourcePath => $viewPath], ['views', $this->lowerModuleName.'-module-views']);
-        $this->loadViewsFrom(array_merge($this->publishableViewPaths(), [$sourcePath]), $this->lowerModuleName);
-
-        $componentNamespace = module_namespace($this->moduleName).'\\App\\View\\Components';
-
-        Blade::componentNamespace($componentNamespace, $this->lowerModuleName);
+        $this->loadModuleViews($this->moduleName, $this->lowerModuleName, 'module');
     }
 
     /**
-     * Get the paths where the module views are published.
+     * Register the Livewire components (3 and 4) of the module.
+     *
+     * @throws Exception
      */
-    protected function publishableViewPaths(): array
+    protected function bootLivewireComponents(): void
     {
-        $paths = [];
-
-        foreach (config('view.paths') as $path) {
-            if (is_dir($path.'/modules/'.$this->lowerModuleName)) {
-                $paths[] = $path.'/modules/'.$this->lowerModuleName;
-            }
-        }
-
-        return $paths;
+        $this->loadModuleLivewire($this->moduleName, $this->lowerModuleName);
     }
 
     /**
      * boot migration file
-     *
-     * @return void
      */
     protected function bootMigrations(): void
     {
-        $generatorMigrationPath = config('modules.module.migration_path') ?? 'database/migrations';
-
-        $this->loadMigrationsFrom(module_path($this->lowerModuleName, $generatorMigrationPath));
+        $this->loadModuleMigrations($this->moduleName, 'module');
     }
 }

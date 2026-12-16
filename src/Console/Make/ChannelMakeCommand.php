@@ -23,15 +23,12 @@ class ChannelMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Channel';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -41,7 +38,7 @@ class ChannelMakeCommand extends GeneratorModuleCommand
 
     protected function path(): string
     {
-        return  'app/Channels';
+        return 'app/Channels';
     }
 
     /**
@@ -52,14 +49,12 @@ class ChannelMakeCommand extends GeneratorModuleCommand
     protected function replacements(): array
     {
         return [
-            ...$this->userNameReplaces()
+            ...$this->userNameReplaces(),
         ];
     }
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

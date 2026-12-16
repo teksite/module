@@ -25,8 +25,6 @@ class ConfigMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Config';
 
@@ -40,7 +38,6 @@ class ConfigMakeCommand extends GeneratorModuleCommand
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -65,8 +62,6 @@ class ConfigMakeCommand extends GeneratorModuleCommand
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

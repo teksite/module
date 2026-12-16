@@ -2,7 +2,6 @@
 
 namespace Teksite\Module\Console\Make;
 
-use Illuminate\Console\Concerns\CreatesMatchingTest;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -30,25 +29,28 @@ class ComponentMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Component';
 
+    /**
+     * The directory under the module views that holds component views. The class
+     * renders "<module>::components.<name>", so the view must be written there too.
+     */
+    private const VIEW_DIRECTORY = 'components';
 
     /**
      * @throws \Exception
      */
     protected function handler(): void
     {
-        if (!$this->option('inline')) $this->writeView($this->getModuleInput(), 'component');
-
+        if (! $this->option('inline')) {
+            $this->writeView($this->getModuleInput(), self::VIEW_DIRECTORY);
+        }
     }
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -71,13 +73,13 @@ class ComponentMakeCommand extends GeneratorModuleCommand
         if ($this->option('inline')) {
             return [
                 '{{ view }}' => "<<<'blade'\n<div>\n    <!-- ".Inspiring::quotes()->random()." -->\n</div>\nblade",
-                '{{view}}'   => "<<<'blade'\n<div>\n    <!-- ".Inspiring::quotes()->random()." -->\n</div>\nblade",
+                '{{view}}' => "<<<'blade'\n<div>\n    <!-- ".Inspiring::quotes()->random()." -->\n</div>\nblade",
             ];
         }
 
         return [
-            '{{ view }}' => 'view(\''.$this->getLowerNameModule().'::'.$this->viewPath('components').'\')',
-            '{{view}}'   => 'view(\''.$this->getLowerNameModule().'::'.$this->viewPath('components').'\')',
+            '{{ view }}' => 'view(\''.$this->getLowerNameModule().'::'.$this->viewPath(self::VIEW_DIRECTORY).'\')',
+            '{{view}}' => 'view(\''.$this->getLowerNameModule().'::'.$this->viewPath(self::VIEW_DIRECTORY).'\')',
         ];
     }
 
@@ -88,8 +90,9 @@ class ComponentMakeCommand extends GeneratorModuleCommand
         $path = [
             ...$getViewArray,
         ];
+
         return (new Collection($path))
-            ->map(fn($segment,) => Str::kebab($segment))
+            ->map(fn ($segment) => Str::kebab($segment))
             ->implode('\\');
     }
 
@@ -99,18 +102,15 @@ class ComponentMakeCommand extends GeneratorModuleCommand
 
         $name = array_pop($segments);
 
-        $path = [...$segments,];
+        $path = [...$segments];
 
         $path[] = $name;
 
         return $path;
     }
 
-
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

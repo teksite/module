@@ -2,4 +2,6 @@
 
 namespace Teksite\Module\Exception;
 
-class ModuleNotFoundException extends \Exception {}
+use Exception;
+
+class ModuleNotFoundException extends Exception {}

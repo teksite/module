@@ -2,11 +2,8 @@
 
 namespace Teksite\Module\Console\Make\traits;
 
-use Illuminate\Support\Collection;
-
 trait ModuleValidationGeneratorTrait
 {
-
     /**
      * Reserved names that cannot be used for generation.
      *
@@ -99,24 +96,33 @@ trait ModuleValidationGeneratorTrait
     ];
 
     /**
-     * Checks whether the given name is reserved.
+     * Lower-cased lookup table of the reserved names, built once per command.
      *
-     * @param string $module
-     * @return bool
+     * @var array<string, true>|null
+     */
+    private ?array $reservedNamesLookup = null;
+
+    /**
+     * Checks whether the module exists (exactly, or by a case-insensitive match
+     * the user confirms) and warns when it is not active.
      */
     protected function isModuleExist(string $module): bool
     {
         $modules = getAllModules();
         $modulesList = array_keys($modules);
 
-        if (!$this->validationExactMatch($modulesList, $module)) {
+        if (! $this->validationExactMatch($modulesList, $module)) {
 
-            if ($this->validateSimilarMatches($modulesList, $module))  return true;
+            if ($this->validateSimilarMatches($modulesList, $module)) {
+                return true;
+            }
 
             return false;
-        };
+        }
 
-        if (($modules[$module] ?? false) === false) $this->line("<fg=yellow;options=bold>{$module} is not active");
+        if (($modules[$module]['active'] ?? false) !== true) {
+            $this->line("<fg=yellow;options=bold>{$module} is not active</>");
+        }
 
         return true;
     }
@@ -124,28 +130,44 @@ trait ModuleValidationGeneratorTrait
     /**
      * Checks whether the given name is reserved.
      *
-     * @param string $name
-     * @return bool
+     * A class name is also invalid when any namespace segment is a reserved word
+     * (Admin\List), while file-like names (views, configs) are compared as a whole.
      */
     protected function isReservedName(string $name): bool
     {
-        return in_array(
-            strtolower($name),
-            (new Collection($this->reservedNames))->transform(fn($name) => strtolower($name))->all()
+        $candidates = $this->generatorType === 'class'
+            ? (preg_split('#[\\\\/]+#', $name) ?: [$name])
+            : [$name];
+
+        foreach ($candidates as $candidate) {
+            if (isset($this->reservedNamesLookup()[strtolower($candidate)])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function reservedNamesLookup(): array
+    {
+        return $this->reservedNamesLookup ??= array_fill_keys(
+            array_map('strtolower', $this->reservedNames),
+            true,
         );
     }
 
     /**
      * handling rewrite if the final file exit or not,
-     *
-     * @param string $path
-     * @return bool
      */
     protected function checkForce(string $path): bool
     {
         if ($this->alreadyExists($path)) {
-            if (!$this->hasOption('force') || !$this->option('force')) {
-                $this->components->error($this->type . ' already exists in ' . $path . '.');
+            if (! $this->hasOption('force') || ! $this->option('force')) {
+                $this->components->error($this->type.' already exists in '.$path.'.');
+
                 return false;
             }
         }
@@ -153,26 +175,17 @@ trait ModuleValidationGeneratorTrait
         return true;
     }
 
-
     /**
      * Check if the given name matches any module name exactly.
-     *
-     * @param array $modules
-     * @param $module
-     * @return bool
      */
     protected function validationExactMatch(array $modules, $module): bool
     {
-        return in_array($module, $modules);
+        return in_array($module, $modules, true);
     }
 
     /**
      * Check for similar matches in different cases and, if confirmed by the
      * user, swap the module argument for the correctly-cased match.
-     *
-     * @param array $modules
-     * @param string $module
-     * @return bool
      */
     protected function validateSimilarMatches(array $modules, string $module): bool
     {
@@ -182,6 +195,7 @@ trait ModuleValidationGeneratorTrait
 
         if ($similarModule && $this->confirm("Did you mean '{$similarModule}'?")) {
             $this->input->setArgument('module', $similarModule);
+
             return true;
         }
 

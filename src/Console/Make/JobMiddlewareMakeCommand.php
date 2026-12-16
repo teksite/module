@@ -26,15 +26,12 @@ class JobMiddlewareMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Job middleware';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -69,6 +66,4 @@ class JobMiddlewareMakeCommand extends GeneratorModuleCommand
             ['force', 'f', InputOption::VALUE_NONE, 'Create the class even if the job middleware already exists'],
         ];
     }
-
-
 }

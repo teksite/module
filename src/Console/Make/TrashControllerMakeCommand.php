@@ -7,7 +7,6 @@ use Teksite\Module\Console\GeneratorModuleCommand;
 
 class TrashControllerMakeCommand extends GeneratorModuleCommand
 {
-
     /**
      * The console command name.
      *
@@ -24,15 +23,12 @@ class TrashControllerMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Controller';
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
      * @throws \Exception
      */
     protected function getStub(): string
@@ -54,21 +50,17 @@ class TrashControllerMakeCommand extends GeneratorModuleCommand
      */
     protected function replacements(): array
     {
-        $defaultControllerPath = module_path($this->getModuleInput(), 'App\Http\Controllers\Controller.php');
+        $defaultControllerPath = $this->module_path($this->getModuleInput(), 'app/Http/Controllers/Controller.php', true);
 
-        if (file_exists($defaultControllerPath)) {
-            $defaultController = $this->defaultNamespaceController($defaultControllerPath);
-        } else {
-            $defaultController = 'App\Http\Controllers';
-        }
+        $defaultController = file_exists($defaultControllerPath)
+            ? $this->defaultNamespaceController($defaultControllerPath)
+            : 'Illuminate\Routing\Controller';
 
         return ['{{ defaultController }}' => $defaultController];
     }
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {
@@ -78,12 +70,17 @@ class TrashControllerMakeCommand extends GeneratorModuleCommand
         ];
     }
 
-    private function defaultNamespaceController(string $path,): string
+    private function defaultNamespaceController(string $path): string
     {
-        $contents = file_get_contents($path);
+        $contents = (string) file_get_contents($path);
 
-        preg_match('/^namespace\s+(.+?);/m', $contents, $nsMatch);
-        preg_match('/^abstract class\s+(\w+)/m', $contents, $classMatch);
+        if (preg_match('/^namespace\s+(.+?);/m', $contents, $nsMatch) !== 1
+            || preg_match('/^abstract class\s+(\w+)/m', $contents, $classMatch) !== 1
+            || preg_match('/^[A-Za-z_]\w*(?:\\\\[A-Za-z_]\w*)*$/', $nsMatch[1]) !== 1
+        ) {
+            return 'Illuminate\Routing\Controller';
+        }
+
         return $nsMatch[1].'\\'.$classMatch[1];
     }
 }

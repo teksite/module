@@ -2,6 +2,7 @@
 
 namespace Teksite\Module\Console\Make;
 
+use Exception;
 use Symfony\Component\Console\Input\InputOption;
 use Teksite\Module\Console\GeneratorModuleCommand;
 use Teksite\Module\Console\Make\traits\ViewHandlerTrait;
@@ -26,33 +27,38 @@ class MailMakeCommand extends GeneratorModuleCommand
 
     /**
      * The type of class being generated.
-     *
-     * @var string
      */
     protected string $type = 'Mailable';
 
     /**
-     * @throws \Exception
+     * @throws Exception
      */
     protected function handler(): void
     {
-        if ($this->option('markdown') !== false) $this->writeMarkdownTemplate($this->getModuleInput(), 'mail');
+        if ($this->option('markdown') !== false) {
+            $this->writeMarkdownTemplate($this->getModuleInput(), 'mail');
+        }
 
-        if ($this->option('view') !== false) $this->writeView($this->getModuleInput(), 'mail');
+        if ($this->option('view') !== false) {
+            $this->writeView($this->getModuleInput(), 'mail');
+        }
 
     }
 
     /**
      * Get the stub file for the generator.
      *
-     * @return string
-     * @throws \Exception
+     * @throws Exception
      */
     protected function getStub(): string
     {
-        if ($this->option('markdown') !== false) return $this->resolveStubPath('stubs/markdown-mail.stub');
+        if ($this->option('markdown') !== false) {
+            return $this->resolveStubPath('stubs/markdown-mail.stub');
+        }
 
-        if ($this->option('view') !== false) return $this->resolveStubPath('stubs/view-mail.stub');
+        if ($this->option('view') !== false) {
+            return $this->resolveStubPath('stubs/view-mail.stub');
+        }
 
         return $this->resolveStubPath('stubs/mail.stub');
     }
@@ -71,19 +77,19 @@ class MailMakeCommand extends GeneratorModuleCommand
     {
         $nameSegment = explode(DIRECTORY_SEPARATOR, $this->getNameInput());
         $subject = array_pop($nameSegment);
-        $view = $this->getModuleInput()."::".$this->viewPath('mail');
+
+        $view = $this->getLowerNameModule().'::'.$this->viewPath('mail');
+
         return [
-            '{{subject}}'   => $subject,
+            '{{subject}}' => $subject,
             '{{ subject }}' => $subject,
-            '{{view}}'      => $view,
-            '{{ view }}'    => $view,
+            '{{view}}' => $view,
+            '{{ view }}' => $view,
         ];
     }
 
     /**
      * Get the console command arguments.
-     *
-     * @return array
      */
     protected function getOptions(): array
     {

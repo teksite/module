@@ -2,10 +2,7 @@
 
 namespace {{ namespace }};
 
-use Illuminate\Support\Arr;
-
 class {{ class }}
 {
 
 }
-
